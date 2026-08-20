@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="AIWorkbench.Core.Tests/AIWorkbench.Core.Tests.csproj" />
+  <Project Path="AIWorkbench.Core/AIWorkbench.Core.csproj" />
+  <Project Path="AIWorkbench/AIWorkbench.WinForms.csproj" />
+</Solution>
