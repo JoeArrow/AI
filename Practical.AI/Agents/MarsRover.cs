@@ -31,27 +31,43 @@ namespace Practical.AI.Agents
 
         // ------------------------------------------------
 
+<<<<<<< HEAD
         public MarsRover(IDomain mars, double[,] terrain, int x, int y, 
                          IEnumerable<Belief> initialBeliefs, double obstacle, int senseRadious)
+=======
+        public MarsRover(DomainRequest req)
+>>>>>>> Work
         {
-            X = x;
-            Y = y;
-            Mars = mars;
+            X = req.X;
+            Y = req.Y;
+            Mars = req.Domain;
 
             _random = new Random();
+<<<<<<< HEAD
             SenseRadius = senseRadious;
             ObstacleThreshold = obstacle;
+=======
+            SenseRadius = req.SenseRadius;
+            ObstacleThreshold = req.ObstacleThreshold;
+>>>>>>> Work
 
             Desires = new Queue<Desire>();
             Intentions = new Stack<Intention>();
             WaterFound = new List<Tuple<int, int>>();
-            Beliefs = new List<Belief>(initialBeliefs);
+            Beliefs = new List<Belief>(req.InitialBeliefs);
             CurrentTerrain = new List<Tuple<int, int>>();
             _perceivedCells = new Dictionary<Tuple<int, int>, int>();
-            _terrain = new double[terrain.GetLength(0), terrain.GetLength(1)];
+            _terrain = new double[req.Terrain.GetLength(0), req.Terrain.GetLength(1)];
             PlanLibrary = new List<Plan> { new  Plan(eTypesPlan.PathFinding, this), };
-            Array.Copy(terrain, _terrain, terrain.GetLength(0) * terrain.GetLength(1));
+            Array.Copy(req.Terrain, _terrain, req.Terrain.GetLength(0) * req.Terrain.GetLength(1));
         }
+
+        // ------------------------------------------------
+
+        public MarsRover(IDomain mars, double[,] terrain, int x, int y, 
+                         IEnumerable<Belief> initialBeliefs, double obstacle, int senseRadius)
+            : this(new DomainRequest() { X = x, Y = y, Domain = mars, SenseRadius = senseRadius, Terrain = terrain,
+                                         ObstacleThreshold = obstacle, InitialBeliefs = initialBeliefs, }) { }
 
         // ------------------------------------------------
         /// <summary>
