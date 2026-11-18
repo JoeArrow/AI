@@ -157,6 +157,34 @@ namespace AIWorkbench.Core.Tests.Experiments
         // ----------------------------------------------------
 
         [TestMethod]
+        public void Describe_ExplainsHowToReadTheOutputs()
+        {
+            // -------
+            // Arrange
+
+            var network = new Mock<INeuralNetwork>();
+            IPointDescriber describer = new PointDescriber();
+            var sample = TrainingSample.ForClass([0.2, -0.6], 1, 2);
+
+            // ----------
+            // Mock Setup
+
+            network.Setup(n => n.Predict(It.IsAny<double[]>())).Returns(new[] { 0.8, 0.1 });
+
+            // ---
+            // Act
+
+            var text = describer.Describe(sample, network.Object, ["A", "B"]);
+
+            // ------
+            // Assert
+
+            Assert.Contains("(0 = no, 1 = yes; the highest wins)", text);
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
         public void Describe_CategoryWithoutAName_IsNumbered()
         {
             // -------

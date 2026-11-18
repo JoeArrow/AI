@@ -17,7 +17,8 @@ namespace AIWorkbench.Core.Experiments
     /// <summary>
     ///     Turns a taught point into the text shown when the user hovers
     ///     over it: its position, the correct category, the network's
-    ///     category, and the raw output the network gives for each category.
+    ///     category, and the raw output the network gives for each category,
+    ///     with a note on how to read those outputs.
     /// </summary>
 
     public class PointDescriber : IPointDescriber
@@ -61,7 +62,7 @@ namespace AIWorkbench.Core.Experiments
                 $"Point: x = {Format(sample.Inputs[0], "0.00")}, y = {Format(sample.Inputs[1], "0.00")}",
                 $"Correct answer: {NameOf(classNames, correct)}",
                 $"Model says: {NameOf(classNames, said)} ({verdict})",
-                "Model's output for each category:"
+                "Model's output for each category (0 = no, 1 = yes; the highest wins):"
             };
 
             for(var i = 0; i < outputs.Length; i++)
