@@ -25,6 +25,7 @@ namespace AIWorkbench
         private bool _stopRequested;
         private const int ReportEvery = 10;
         private const int HiddenNeurons = 8;
+        private const string ModelFileFilter = "AIWorkbench model (*.json)|*.json";
         private IPointExperiment _experiment = null!;
         private readonly Random _random = new Random();
         private readonly Dictionary<string, MarkdownViewerForm> _viewers = new Dictionary<string, MarkdownViewerForm>();
@@ -110,6 +111,70 @@ namespace AIWorkbench
         private void OnReset(object? sender, EventArgs e)
         {
             StartNewExperiment();
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Saves the network and the samples it remembers to a file.
+        /// </summary>
+
+        private void OnSaveModel(object? sender, EventArgs e)
+        {
+            using var dialog = new SaveFileDialog { Filter = ModelFileFilter, DefaultExt = "json", FileName = "model.json" };
+
+            if(dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            try
+            {
+                using var stream = File.Create(dialog.FileName);
+
+                _experiment.Save(stream);
+
+                Report($"Saved the network and {_experiment.MemoryCount} remembered samples to {Path.GetFileName(dialog.FileName)}.");
+            }
+            catch(Exception ex) when(ex is IOException || ex is UnauthorizedAccessException)
+            {
+                MessageBox.Show(this, ex.Message, "The model could not be saved", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Replaces the network with one loaded from a file, together with
+        ///     the samples it remembered, so learning can carry on from there.
+        /// </summary>
+
+        private void OnOpenModel(object? sender, EventArgs e)
+        {
+            using var dialog = new OpenFileDialog { Filter = ModelFileFilter, DefaultExt = "json" };
+
+            if(dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            try
+            {
+                using var stream = File.OpenRead(dialog.FileName);
+
+                _experiment = PointExperiment.Load(stream, _random.Next(), new BinaryCrossEntropyLoss());
+            }
+            catch(Exception ex) when(ex is IOException || ex is UnauthorizedAccessException || ex is System.Text.Json.JsonException || ex is InvalidDataException)
+            {
+                MessageBox.Show(this, ex.Message, "The model could not be opened", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+
+                return;
+            }
+
+            _logBox.Clear();
+            _map.ShowExperiment(_experiment);
+
+            RefreshClassChoices();
+            SetBusy(false);
+            Report($"Opened {Path.GetFileName(dialog.FileName)}: {_experiment.ClassCount} categories, {_experiment.MemoryCount} remembered samples. Corrections now replay from them.");
         }
 
         // ------------------------------------------------

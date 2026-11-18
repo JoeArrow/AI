@@ -44,6 +44,13 @@ namespace AIWorkbench.Core.Training
 
         // ------------------------------------------------
         /// <summary>
+        ///     Gets every remembered sample, in the order they were remembered.
+        /// </summary>
+
+        public IReadOnlyList<TrainingSample> Samples => _samples;
+
+        // ------------------------------------------------
+        /// <summary>
         ///     Remembers a sample.
         /// </summary>
         /// <param name="sample">

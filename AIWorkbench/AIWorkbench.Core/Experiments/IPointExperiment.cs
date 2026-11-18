@@ -36,6 +36,13 @@ namespace AIWorkbench.Core.Experiments
 
         // ------------------------------------------------
         /// <summary>
+        ///     Gets the number of neurons in the hidden layer.
+        /// </summary>
+
+        int HiddenCount { get; }
+
+        // ------------------------------------------------
+        /// <summary>
         ///     Gets every point the network has been taught, so it can be shown.
         /// </summary>
 
@@ -47,6 +54,17 @@ namespace AIWorkbench.Core.Experiments
         /// </summary>
 
         int MemoryCount { get; }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Saves the network and the samples it remembers, so learning
+        ///     can be continued later, with replay, from exactly here.
+        /// </summary>
+        /// <param name="stream">
+        ///     The stream to write to.
+        /// </param>
+
+        void Save(Stream stream);
 
         // ------------------------------------------------
         /// <summary>

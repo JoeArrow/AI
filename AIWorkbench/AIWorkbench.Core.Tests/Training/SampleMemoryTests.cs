@@ -273,5 +273,54 @@ namespace AIWorkbench.Core.Tests.Training
 
             Assert.AreEqual(0, memory.Count);
         }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Samples_ReturnsEverythingRemembered_InOrder()
+        {
+            // -------
+            // Arrange
+
+            var first = CreateSample(1.0);
+            var second = CreateSample(2.0);
+            ISampleMemory memory = new SampleMemory(new Random(1));
+
+            // ---
+            // Act
+
+            memory.Add(first);
+            memory.Add(second);
+
+            // ------
+            // Assert
+
+            Assert.AreEqual(2, memory.Samples.Count);
+            Assert.AreSame(first, memory.Samples[0]);
+            Assert.AreSame(second, memory.Samples[1]);
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Samples_AfterAddClass_HaveTheExtraTarget()
+        {
+            // -------
+            // Arrange
+
+            ISampleMemory memory = new SampleMemory(new Random(1));
+
+            memory.Add(CreateSample(1.0));
+
+            // ---
+            // Act
+
+            memory.AddClass();
+
+            // ------
+            // Assert
+
+            CollectionAssert.AreEqual(new[] { 1.0, 0.0, 0.0 }, memory.Samples[0].Targets);
+        }
     }
 }

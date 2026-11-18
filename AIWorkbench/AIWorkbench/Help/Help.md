@@ -33,6 +33,12 @@ Replay is how many **earlier examples are shown again** along with each new less
 - Replay can be as high as 100. Values above the number of remembered examples simply use all of them.
 - Rule of thumb from the tests: **0** forgets everything old, **10** keeps most of it but a few old dots may slip, and **100** (everything) keeps all of it.
 
+## Saving and opening
+
+**File > Save model** writes the network **and the examples it remembers** to a file. **File > Open model** brings both back, so you can carry on correcting misses or adding the green corner, with replay, in a later session.
+
+Saving only the network would keep what it learned, but replay would have nothing to draw from, and corrections would start forgetting old knowledge again.
+
 ## Other controls
 
 - The **loss** in the log is the average error. This window uses cross-entropy, which punishes a confident wrong answer heavily, so corrections are much quicker than with squared error.

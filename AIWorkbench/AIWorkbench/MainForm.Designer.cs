@@ -33,6 +33,9 @@ namespace AIWorkbench
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));
             _map = new DecisionMapControl();
             _menuStrip = new MenuStrip();
+            _fileMenu = new ToolStripMenuItem();
+            _openItem = new ToolStripMenuItem();
+            _saveItem = new ToolStripMenuItem();
             _helpMenu = new ToolStripMenuItem();
             _helpItem = new ToolStripMenuItem();
             _aboutDataItem = new ToolStripMenuItem();
@@ -259,11 +262,34 @@ namespace AIWorkbench
             // 
             // _menuStrip
             // 
-            _menuStrip.Items.AddRange(new ToolStripItem[] { _helpMenu });
+            _menuStrip.Items.AddRange(new ToolStripItem[] { _fileMenu, _helpMenu });
             _menuStrip.Location = new Point(0, 0);
             _menuStrip.Name = "_menuStrip";
             _menuStrip.Size = new Size(950, 24);
             _menuStrip.TabIndex = 2;
+            // 
+            // _fileMenu
+            // 
+            _fileMenu.DropDownItems.AddRange(new ToolStripItem[] { _openItem, _saveItem });
+            _fileMenu.Name = "_fileMenu";
+            _fileMenu.Size = new Size(37, 20);
+            _fileMenu.Text = "&File";
+            // 
+            // _openItem
+            // 
+            _openItem.Name = "_openItem";
+            _openItem.ShortcutKeys = Keys.Control | Keys.O;
+            _openItem.Size = new Size(230, 22);
+            _openItem.Text = "&Open model...";
+            _openItem.Click += OnOpenModel;
+            // 
+            // _saveItem
+            // 
+            _saveItem.Name = "_saveItem";
+            _saveItem.ShortcutKeys = Keys.Control | Keys.S;
+            _saveItem.Size = new Size(230, 22);
+            _saveItem.Text = "&Save model...";
+            _saveItem.Click += OnSaveModel;
             // 
             // _helpMenu
             // 
@@ -335,6 +361,9 @@ namespace AIWorkbench
         private GroupBox _replayGroup;
         private DecisionMapControl _map;
         private MenuStrip _menuStrip;
+        private ToolStripMenuItem _fileMenu;
+        private ToolStripMenuItem _openItem;
+        private ToolStripMenuItem _saveItem;
         private ToolStripMenuItem _helpMenu;
         private ToolStripMenuItem _helpItem;
         private ToolStripMenuItem _aboutDataItem;

@@ -7,6 +7,7 @@
 #endregion
 
 using AIWorkbench.Core.Loss;
+using AIWorkbench.Core.Persistence;
 using AIWorkbench.Core.Network;
 using AIWorkbench.Core.Training;
 using AIWorkbench.Core.Activation;
@@ -17,7 +18,7 @@ namespace AIWorkbench.Core.Experiments
     // ----------------------------------------------------
     /// <summary>
     ///     Runs the point experiment with a small network of two inputs,
-    ///     four hidden neurons and two outputs, all built from this library.
+    ///     one hidden layer and two outputs, all built from this library.
     /// </summary>
 
     public class PointExperiment : IPointExperiment
@@ -45,6 +46,17 @@ namespace AIWorkbench.Core.Experiments
         /// </param>
 
         public PointExperiment(int seed, int hiddenCount = 4, ILossFunction? loss = null)
+            : this(seed, null, [], hiddenCount, loss)
+        {
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Creates an experiment around a network and samples that
+        ///     were learned earlier, or an untrained network when none are given.
+        /// </summary>
+
+        private PointExperiment(int seed, INeuralNetwork? network, IReadOnlyList<TrainingSample> samples, int hiddenCount, ILossFunction? loss)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(hiddenCount, 1);
 
@@ -52,7 +64,62 @@ namespace AIWorkbench.Core.Experiments
             _memory = new SampleMemory(new Random(seed + 1));
             _learner = new IncrementalLearner(new Trainer(loss ?? new MeanSquaredErrorLoss(), new Random(seed + 2)), _memory);
 
-            Network = new NeuralNetwork(new[] { 2, hiddenCount, 2 }, new SigmoidActivation(), _initializer);
+            Network = network ?? new NeuralNetwork(new[] { 2, hiddenCount, 2 }, new SigmoidActivation(), _initializer);
+
+            foreach(var sample in samples)
+            {
+                _memory.Add(sample);
+                _samples.Add(sample);
+            }
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Loads an experiment that was saved with Save, including the
+        ///     samples it remembers, so it can keep learning with replay.
+        /// </summary>
+        /// <param name="stream">
+        ///     The stream to read from.
+        /// </param>
+        /// <param name="seed">
+        ///     Seeds the random choices made from now on.
+        /// </param>
+        /// <param name="loss">
+        ///     How error is measured while training. Mean squared error
+        ///     is used when this is left out.
+        /// </param>
+        /// <returns>
+        ///     The loaded experiment.
+        /// </returns>
+
+        public static PointExperiment Load(Stream stream, int seed, ILossFunction? loss = null)
+        {
+            ArgumentNullException.ThrowIfNull(stream);
+
+            var session = new SessionSerializer(new ModelSerializer(new SigmoidActivation())).Load(stream);
+
+            if(session.Network.InputCount != 2 || session.Network.Layers.Count != 2 || session.Network.OutputCount < 2)
+            {
+                throw new InvalidDataException("The saved network is not a point experiment.");
+            }
+
+            return new PointExperiment(seed, session.Network, session.Samples, session.Network.Layers[0].OutputCount, loss);
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Saves the network and the samples it remembers, so a later
+        ///     session can continue learning, with replay, from here.
+        /// </summary>
+        /// <param name="stream">
+        ///     The stream to write to.
+        /// </param>
+
+        public void Save(Stream stream)
+        {
+            ArgumentNullException.ThrowIfNull(stream);
+
+            new SessionSerializer(new ModelSerializer(new SigmoidActivation())).Save(Network, _memory.Samples, stream);
         }
 
         // ------------------------------------------------
@@ -68,6 +135,13 @@ namespace AIWorkbench.Core.Experiments
         /// </summary>
 
         public int ClassCount => Network.OutputCount;
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Gets the number of neurons in the hidden layer.
+        /// </summary>
+
+        public int HiddenCount => Network.Layers[0].OutputCount;
 
         // ------------------------------------------------
         /// <summary>
