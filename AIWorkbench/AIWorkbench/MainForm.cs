@@ -23,6 +23,7 @@ namespace AIWorkbench
         private bool _busy;
         private bool _stopRequested;
         private const int ReportEvery = 10;
+        private const int HiddenNeurons = 8;
         private IPointExperiment _experiment = null!;
         private readonly Random _random = new Random();
         private static readonly string[] _classNames = ["A (blue)", "B (orange)", "C (green)"];
@@ -111,6 +112,28 @@ namespace AIWorkbench
 
         // ------------------------------------------------
         /// <summary>
+        ///     Shows how to use this window.
+        /// </summary>
+
+        private void OnHelp(object? sender, EventArgs e)
+        {
+            ShowDocument("Help", "Help.md", this);
+        }
+
+        // ------------------------------------------------
+
+        /// <summary>
+        ///     Shows what the data on the map means.
+        /// </summary>
+
+        private void OnAboutData(object? sender, EventArgs e)
+        {
+            ShowDocument("About the data", "AboutData.md", this);
+        }
+
+        // ------------------------------------------------
+
+        /// <summary>
         ///     Stops a running lesson when the window closes.
         /// </summary>
 
@@ -173,12 +196,27 @@ namespace AIWorkbench
 
         // ------------------------------------------------
         /// <summary>
+        ///     Opens an embedded markdown document in the viewer.
+        /// </summary>
+
+        private static void ShowDocument(string title, string resourceName, IWin32Window owner)
+        {
+            using var stream = typeof(MainForm).Assembly.GetManifestResourceStream(resourceName) ?? throw new FileNotFoundException("Missing resource.", resourceName);
+            using var reader = new StreamReader(stream);
+            using var viewer = new MarkdownViewerForm(title, reader.ReadToEnd());
+
+            viewer.ShowDialog(owner);
+        }
+
+        // ------------------------------------------------
+
+        /// <summary>
         ///     Starts a new, untrained network.
         /// </summary>
 
         private void StartNewExperiment()
         {
-            _experiment = new PointExperiment(_random.Next());
+            _experiment = new PointExperiment(_random.Next(), HiddenNeurons);
 
             _logBox.Clear();
             _map.ShowExperiment(_experiment);
@@ -204,6 +242,7 @@ namespace AIWorkbench
             _stopRequested = false;
 
             _stopButton.Enabled = busy;
+            _menuStrip.Enabled = !busy;
             _classBox.Enabled = !busy;
             _replayBox.Enabled = !busy;
             _resetButton.Enabled = !busy;

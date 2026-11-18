@@ -32,6 +32,10 @@ namespace AIWorkbench
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));
             _map = new DecisionMapControl();
+            _menuStrip = new MenuStrip();
+            _helpMenu = new ToolStripMenuItem();
+            _helpItem = new ToolStripMenuItem();
+            _aboutDataItem = new ToolStripMenuItem();
             _missNote = new Label();
             _logBox = new TextBox();
             _teachNote = new Label();
@@ -57,6 +61,7 @@ namespace AIWorkbench
             ((System.ComponentModel.ISupportInitialize)_replayBox).BeginInit();
             _sidePanel.SuspendLayout();
             _buttonPanel.SuspendLayout();
+            _menuStrip.SuspendLayout();
             SuspendLayout();
             // 
             // _map
@@ -252,6 +257,36 @@ namespace AIWorkbench
             _buttonPanel.Size = new Size(272, 34);
             _buttonPanel.TabIndex = 4;
             // 
+            // _menuStrip
+            // 
+            _menuStrip.Items.AddRange(new ToolStripItem[] { _helpMenu });
+            _menuStrip.Location = new Point(0, 0);
+            _menuStrip.Name = "_menuStrip";
+            _menuStrip.Size = new Size(950, 24);
+            _menuStrip.TabIndex = 2;
+            // 
+            // _helpMenu
+            // 
+            _helpMenu.DropDownItems.AddRange(new ToolStripItem[] { _helpItem, _aboutDataItem });
+            _helpMenu.Name = "_helpMenu";
+            _helpMenu.Size = new Size(44, 20);
+            _helpMenu.Text = "&Help";
+            // 
+            // _helpItem
+            // 
+            _helpItem.Name = "_helpItem";
+            _helpItem.ShortcutKeys = Keys.F1;
+            _helpItem.Size = new Size(230, 22);
+            _helpItem.Text = "&How to use this window";
+            _helpItem.Click += OnHelp;
+            // 
+            // _aboutDataItem
+            // 
+            _aboutDataItem.Name = "_aboutDataItem";
+            _aboutDataItem.Size = new Size(230, 22);
+            _aboutDataItem.Text = "About &data";
+            _aboutDataItem.Click += OnAboutData;
+            // 
             // MainForm
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
@@ -259,7 +294,9 @@ namespace AIWorkbench
             ClientSize = new Size(950, 720);
             Controls.Add(_map);
             Controls.Add(_sidePanel);
+            Controls.Add(_menuStrip);
             Icon = (Icon)resources.GetObject("$this.Icon");
+            MainMenuStrip = _menuStrip;
             MinimumSize = new Size(760, 560);
             Name = "MainForm";
             StartPosition = FormStartPosition.CenterScreen;
@@ -273,7 +310,10 @@ namespace AIWorkbench
             _sidePanel.ResumeLayout(false);
             _sidePanel.PerformLayout();
             _buttonPanel.ResumeLayout(false);
+            _menuStrip.ResumeLayout(false);
+            _menuStrip.PerformLayout();
             ResumeLayout(false);
+            PerformLayout();
         }
 
         #endregion
@@ -294,6 +334,10 @@ namespace AIWorkbench
         private GroupBox _cornerGroup;
         private GroupBox _replayGroup;
         private DecisionMapControl _map;
+        private MenuStrip _menuStrip;
+        private ToolStripMenuItem _helpMenu;
+        private ToolStripMenuItem _helpItem;
+        private ToolStripMenuItem _aboutDataItem;
         private NumericUpDown _replayBox;
         private FlowLayoutPanel _sidePanel;
         private FlowLayoutPanel _buttonPanel;

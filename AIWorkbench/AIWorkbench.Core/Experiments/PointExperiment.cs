@@ -35,14 +35,20 @@ namespace AIWorkbench.Core.Experiments
         ///     Seeds every random choice, so the same seed gives the
         ///     same experiment each time.
         /// </param>
+        /// <param name="hiddenCount">
+        ///     How many neurons the hidden layer has. More neurons let the
+        ///     network bend its boundary in more ways.
+        /// </param>
 
-        public PointExperiment(int seed)
+        public PointExperiment(int seed, int hiddenCount = 4)
         {
+            ArgumentOutOfRangeException.ThrowIfLessThan(hiddenCount, 1);
+
             _initializer = new RandomWeightInitializer(new Random(seed));
             _memory = new SampleMemory(new Random(seed + 1));
             _learner = new IncrementalLearner(new Trainer(new MeanSquaredErrorLoss(), new Random(seed + 2)), _memory);
 
-            Network = new NeuralNetwork(new[] { 2, 4, 2 }, new SigmoidActivation(), _initializer);
+            Network = new NeuralNetwork(new[] { 2, hiddenCount, 2 }, new SigmoidActivation(), _initializer);
         }
 
         // ------------------------------------------------

@@ -14,6 +14,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Help\Help.md" LogicalName="Help.md" />
+    <EmbeddedResource Include="Help\AboutData.md" LogicalName="AboutData.md" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\AIWorkbench.Core\AIWorkbench.Core.csproj" />
   </ItemGroup>
 

@@ -55,6 +55,34 @@ namespace AIWorkbench.Core.Tests.Experiments
         // ----------------------------------------------------
 
         [TestMethod]
+        public void Constructor_HiddenCount_SetsTheHiddenLayerSize()
+        {
+            // ---
+            // Act
+
+            IPointExperiment experiment = new PointExperiment(42, 9);
+
+            // ------
+            // Assert
+
+            Assert.AreEqual(2, experiment.Network.Layers[1].OutputCount);
+            Assert.AreEqual(9, experiment.Network.Layers[0].OutputCount);
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Constructor_NoHiddenNeurons_Throws()
+        {
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new PointExperiment(42, 0));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
         public void LearnOriginalTask_NullOptions_Throws()
         {
             // -------
