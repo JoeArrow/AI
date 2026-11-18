@@ -28,8 +28,13 @@ namespace AIWorkbench
         private Bitmap? _background;
         private readonly ToolTip _toolTip = new ToolTip();
         private readonly IPointDescriber _describer = new PointDescriber();
+        private IReadOnlyList<DescribedLine> _lines = [];
+        private const TextFormatFlags ToolTipTextFlags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.Left | TextFormatFlags.Top;
+        private static readonly Color _goodColor = Color.FromArgb(0, 0, 200);
+        private static readonly Color _badColor = Color.FromArgb(200, 0, 0);
         private const int Cells = 50;
         private const int PointRadius = 5;
+        private const int ToolTipMargin = 4;
         private IPointExperiment? _experiment;
         private static readonly Color[] _colors = [Color.SteelBlue, Color.OrangeRed, Color.SeaGreen];
 
@@ -58,6 +63,10 @@ namespace AIWorkbench
         public DecisionMapControl()
         {
             ResizeRedraw = true;
+
+            _toolTip.OwnerDraw = true;
+            _toolTip.Popup += OnToolTipPopup;
+            _toolTip.Draw += OnToolTipDraw;
             DoubleBuffered = true;
         }
 
@@ -181,7 +190,9 @@ namespace AIWorkbench
 
             var sample = _experiment!.Samples[index];
 
-            _toolTip.Show(_describer.Describe(sample, _experiment.Network, ClassNames), this, e.X + 16, e.Y + 16);
+            _lines = _describer.DescribeLines(sample, _experiment.Network, ClassNames);
+
+            _toolTip.Show(string.Join(Environment.NewLine, _lines.Select(l => l.Text)), this, e.X + 16, e.Y + 16);
         }
 
         // ------------------------------------------------
@@ -246,6 +257,81 @@ namespace AIWorkbench
             }
 
             return retVal;
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Works out how big the hover text needs to be.
+        /// </summary>
+
+        private void OnToolTipPopup(object? sender, PopupEventArgs e)
+        {
+            var width = 0;
+            var height = 0;
+
+            foreach(var line in _lines)
+            {
+                using var font = FontFor(line, Font);
+
+                var size = TextRenderer.MeasureText(line.Text, font, Size.Empty, ToolTipTextFlags);
+
+                width = Math.Max(width, size.Width);
+                height += size.Height;
+            }
+
+            e.ToolTipSize = new Size(width + 2 * ToolTipMargin, height + 2 * ToolTipMargin);
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Draws the hover text one line at a time, so the line that says
+        ///     whether the model is right or wrong has its own colour.
+        /// </summary>
+
+        private void OnToolTipDraw(object? sender, DrawToolTipEventArgs e)
+        {
+            e.DrawBackground();
+            e.DrawBorder();
+
+            var top = ToolTipMargin;
+
+            foreach(var line in _lines)
+            {
+                using var font = FontFor(line, Font);
+
+                var size = TextRenderer.MeasureText(e.Graphics, line.Text, font, Size.Empty, ToolTipTextFlags);
+
+                TextRenderer.DrawText(e.Graphics, line.Text, font, new Point(ToolTipMargin, top), ColorFor(line), ToolTipTextFlags);
+
+                top += size.Height;
+            }
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Blue for a model that is right, red for one that is wrong, and
+        ///     the usual tooltip colour for every other line.
+        /// </summary>
+
+        private static Color ColorFor(DescribedLine line)
+        {
+            return line.Tone switch
+            {
+                LineTone.Good => _goodColor,
+                LineTone.Bad => _badColor,
+                _ => SystemColors.InfoText
+            };
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     The verdict line is bold; the others use the control's font.
+        ///     The caller disposes the font.
+        /// </summary>
+
+        private static Font FontFor(DescribedLine line, Font baseFont)
+        {
+            return new Font(baseFont, line.Tone == LineTone.Normal ? FontStyle.Regular : FontStyle.Bold);
         }
 
         // ------------------------------------------------

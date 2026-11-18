@@ -185,6 +185,143 @@ namespace AIWorkbench.Core.Tests.Experiments
         // ----------------------------------------------------
 
         [TestMethod]
+        public void DescribeLines_ModelRight_MarksTheVerdictGood()
+        {
+            // -------
+            // Arrange
+
+            var network = new Mock<INeuralNetwork>();
+            IPointDescriber describer = new PointDescriber();
+            var sample = TrainingSample.ForClass([0.2, -0.6], 1, 2);
+
+            // ----------
+            // Mock Setup
+
+            network.Setup(n => n.Predict(It.IsAny<double[]>())).Returns(new[] { 0.03, 0.97 });
+
+            // ---
+            // Act
+
+            var lines = describer.DescribeLines(sample, network.Object, ["A", "B"]);
+
+            // ------
+            // Assert
+
+            var verdict = lines.Single(l => l.Text.StartsWith("Model says"));
+
+            Assert.AreEqual("Model says: B (right)", verdict.Text);
+            Assert.AreEqual(LineTone.Good, verdict.Tone);
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void DescribeLines_ModelWrong_MarksTheVerdictBad()
+        {
+            // -------
+            // Arrange
+
+            var network = new Mock<INeuralNetwork>();
+            IPointDescriber describer = new PointDescriber();
+            var sample = TrainingSample.ForClass([0.2, -0.6], 1, 2);
+
+            // ----------
+            // Mock Setup
+
+            network.Setup(n => n.Predict(It.IsAny<double[]>())).Returns(new[] { 0.8, 0.1 });
+
+            // ---
+            // Act
+
+            var lines = describer.DescribeLines(sample, network.Object, ["A", "B"]);
+
+            // ------
+            // Assert
+
+            var verdict = lines.Single(l => l.Text.StartsWith("Model says"));
+
+            Assert.AreEqual("Model says: A (WRONG)", verdict.Text);
+            Assert.AreEqual(LineTone.Bad, verdict.Tone);
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void DescribeLines_EveryOtherLine_IsNormal()
+        {
+            // -------
+            // Arrange
+
+            var network = new Mock<INeuralNetwork>();
+            IPointDescriber describer = new PointDescriber();
+            var sample = TrainingSample.ForClass([0.2, -0.6], 1, 2);
+
+            // ----------
+            // Mock Setup
+
+            network.Setup(n => n.Predict(It.IsAny<double[]>())).Returns(new[] { 0.8, 0.1 });
+
+            // ---
+            // Act
+
+            var lines = describer.DescribeLines(sample, network.Object, ["A", "B"]);
+
+            // ------
+            // Assert
+
+            Assert.HasCount(6, lines);
+            Assert.AreEqual(5, lines.Count(l => l.Tone == LineTone.Normal));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Describe_IsTheLinesJoinedTogether()
+        {
+            // -------
+            // Arrange
+
+            var network = new Mock<INeuralNetwork>();
+            IPointDescriber describer = new PointDescriber();
+            var sample = TrainingSample.ForClass([0.2, -0.6], 1, 2);
+
+            // ----------
+            // Mock Setup
+
+            network.Setup(n => n.Predict(It.IsAny<double[]>())).Returns(new[] { 0.8, 0.1 });
+
+            // ---
+            // Act
+
+            var text = describer.Describe(sample, network.Object, ["A", "B"]);
+            var lines = describer.DescribeLines(sample, network.Object, ["A", "B"]);
+
+            // ------
+            // Assert
+
+            Assert.AreEqual(string.Join(Environment.NewLine, lines.Select(l => l.Text)), text);
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void DescribeLines_NullSample_Throws()
+        {
+            // -------
+            // Arrange
+
+            var network = new Mock<INeuralNetwork>();
+            IPointDescriber describer = new PointDescriber();
+
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<ArgumentNullException>(() => describer.DescribeLines(null!, network.Object, ["A", "B"]));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
         public void Describe_CategoryWithoutAName_IsNumbered()
         {
             // -------

@@ -84,5 +84,85 @@ namespace AIWorkbench.Core.Tests.Images
 
             Assert.ThrowsExactly<ArgumentException>(() => new RawImage(2, 2, new byte[11]));
         }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void FromBgr_DropsPaddingAndSwapsToRgb()
+        {
+            // -------
+            // Arrange
+
+            // Two pixels per row, stride 8 (two bytes of padding), two rows.
+            byte[] bgr = [10, 20, 30,   40, 50, 60,   0, 0,
+                          70, 80, 90,   100, 110, 120,   0, 0];
+
+            // ---
+            // Act
+
+            var image = RawImage.FromBgr(2, 2, 8, bgr);
+
+            // ------
+            // Assert
+
+            Assert.AreEqual(2, image.Width);
+            Assert.AreEqual(2, image.Height);
+            CollectionAssert.AreEqual(new byte[] { 30, 20, 10,   60, 50, 40,   90, 80, 70,   120, 110, 100 }, image.Rgb);
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void FromBgr_WidthBelowOne_Throws()
+        {
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => RawImage.FromBgr(0, 1, 3, new byte[3]));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void FromBgr_HeightBelowOne_Throws()
+        {
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => RawImage.FromBgr(1, 0, 3, new byte[3]));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void FromBgr_StrideTooSmall_Throws()
+        {
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => RawImage.FromBgr(2, 1, 5, new byte[6]));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void FromBgr_NullBytes_Throws()
+        {
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<ArgumentNullException>(() => RawImage.FromBgr(1, 1, 3, null!));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void FromBgr_DataTooShort_Throws()
+        {
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<ArgumentException>(() => RawImage.FromBgr(1, 2, 4, new byte[7]));
+        }
     }
 }

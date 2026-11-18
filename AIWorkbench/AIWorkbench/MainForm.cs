@@ -29,6 +29,7 @@ namespace AIWorkbench
         private IPointExperiment _experiment = null!;
         private readonly Random _random = new Random();
         private readonly Dictionary<string, MarkdownViewerForm> _viewers = new Dictionary<string, MarkdownViewerForm>();
+        private ImageLabForm? _imageLab;
         private static readonly string[] _classNames = ["A (blue)", "B (orange)", "C (green)"];
 
         // ------------------------------------------------
@@ -39,6 +40,7 @@ namespace AIWorkbench
         public MainForm()
         {
             InitializeComponent();
+            AddImageLabMenu();
             StartNewExperiment();
         }
 
@@ -219,6 +221,45 @@ namespace AIWorkbench
         // ------------------------------------------------
 
         /// <summary>
+        ///     Adds the "Image lab" menu between File and Help. It is added
+        ///     here, in code, so the designer file stays as it is.
+        /// </summary>
+
+        private void AddImageLabMenu()
+        {
+            var item = new ToolStripMenuItem("&Image lab");
+
+            item.Click += OnImageLab;
+
+            _menuStrip.Items.Insert(_menuStrip.Items.IndexOf(_helpMenu), item);
+        }
+
+        // ------------------------------------------------
+
+        /// <summary>
+        ///     Opens the image lab in a window that does not block this one.
+        ///     If it is already open, it is brought to the front.
+        /// </summary>
+
+        private void OnImageLab(object? sender, EventArgs e)
+        {
+            if(_imageLab is not null)
+            {
+                _imageLab.Activate();
+
+                return;
+            }
+
+            _imageLab = new ImageLabForm();
+
+            _imageLab.FormClosed += (s, args) => _imageLab = null;
+
+            _imageLab.Show(this);
+        }
+
+        // ------------------------------------------------
+
+        /// <summary>
         ///     Stops a running lesson when the window closes.
         /// </summary>
 
@@ -340,14 +381,14 @@ namespace AIWorkbench
             _busy = busy;
             _stopRequested = false;
 
+            _classBox.Enabled = !busy;
             _stopButton.Enabled = busy;
             _menuStrip.Enabled = !busy;
-            _classBox.Enabled = !busy;
             _replayBox.Enabled = !busy;
-            _hiddenBox.Enabled = !busy && _experiment.Samples.Count == 0;
             _resetButton.Enabled = !busy;
-            _teachButton.Enabled = !busy && _experiment.Samples.Count == 0;
+            _hiddenBox.Enabled = !busy && _experiment.Samples.Count == 0;
             _cornerButton.Enabled = !busy && _experiment.ClassCount == 2;
+            _teachButton.Enabled = !busy && _experiment.Samples.Count == 0;
             _statusLabel.Text = busy ? "Learning..." : $"{_experiment.MemoryCount} samples remembered for replay";
 
             _map.Rebuild();

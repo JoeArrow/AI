@@ -43,6 +43,30 @@ namespace AIWorkbench.Core.Experiments
 
         public string Describe(TrainingSample sample, INeuralNetwork network, IReadOnlyList<string> classNames)
         {
+            return string.Join(Environment.NewLine, DescribeLines(sample, network, classNames).Select(l => l.Text));
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Describes a taught point as separate lines, each with a tone.
+        /// </summary>
+        /// <param name="sample">
+        ///     The taught point, with two inputs (x and y).
+        /// </param>
+        /// <param name="network">
+        ///     The network to ask about the point.
+        /// </param>
+        /// <param name="classNames">
+        ///     The names of the categories, in output order. A category with
+        ///     no name is shown as "Category" and its number.
+        /// </param>
+        /// <returns>
+        ///     The lines. The line saying what the model answers is Good when
+        ///     the model is right and Bad when it is wrong.
+        /// </returns>
+
+        public IReadOnlyList<DescribedLine> DescribeLines(TrainingSample sample, INeuralNetwork network, IReadOnlyList<string> classNames)
+        {
             ArgumentNullException.ThrowIfNull(sample);
             ArgumentNullException.ThrowIfNull(network);
             ArgumentNullException.ThrowIfNull(classNames);
@@ -55,22 +79,22 @@ namespace AIWorkbench.Core.Experiments
             var outputs = network.Predict(sample.Inputs);
             var said = IndexOfLargest(outputs);
             var correct = IndexOfLargest(sample.Targets);
-            var verdict = said == correct ? "right" : "WRONG";
+            var isRight = said == correct;
 
-            var lines = new List<string>
+            var retVal = new List<DescribedLine>
             {
-                $"Point: x = {Format(sample.Inputs[0], "0.00")}, y = {Format(sample.Inputs[1], "0.00")}",
-                $"Correct answer: {NameOf(classNames, correct)}",
-                $"Model says: {NameOf(classNames, said)} ({verdict})",
-                "Model's output for each category (0 = no, 1 = yes; the highest wins):"
+                new($"Point: x = {Format(sample.Inputs[0], "0.00")}, y = {Format(sample.Inputs[1], "0.00")}", LineTone.Normal),
+                new($"Correct answer: {NameOf(classNames, correct)}", LineTone.Normal),
+                new($"Model says: {NameOf(classNames, said)} ({(isRight ? "right" : "WRONG")})", isRight ? LineTone.Good : LineTone.Bad),
+                new("Model's output for each category (0 = no, 1 = yes; the highest wins):", LineTone.Normal)
             };
 
             for(var i = 0; i < outputs.Length; i++)
             {
-                lines.Add($"  {NameOf(classNames, i)}: {Format(outputs[i], "0.000")}");
+                retVal.Add(new DescribedLine($"  {NameOf(classNames, i)}: {Format(outputs[i], "0.000")}", LineTone.Normal));
             }
 
-            return string.Join(Environment.NewLine, lines);
+            return retVal;
         }
 
         // ------------------------------------------------
