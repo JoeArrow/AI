@@ -109,5 +109,16 @@ namespace AIWorkbench.Core.Images
         /// </returns>
 
         TrainingResult AddCategory(string name, IReadOnlyList<RawImage> images, int replayCount, TrainingOptions options);
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Saves the whole session to a stream: the category names, the
+        ///     network and the remembered examples.
+        /// </summary>
+        /// <param name="stream">
+        ///     The stream to write to.
+        /// </param>
+
+        void Save(Stream stream);
     }
 }

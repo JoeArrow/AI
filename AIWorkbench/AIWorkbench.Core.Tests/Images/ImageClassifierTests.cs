@@ -6,6 +6,9 @@
 //
 #endregion
 
+using System.Text;
+using System.Text.Json;
+
 using AIWorkbench.Core.Images;
 using AIWorkbench.Core.Training;
 
@@ -38,6 +41,43 @@ namespace AIWorkbench.Core.Tests.Images
         private static TrainingOptions Options()
         {
             return new TrainingOptions { Epochs = 2000, TargetLoss = 0.02 };
+        }
+
+        // ----------------------------------------------------
+
+        private static ImageClassifier Taught()
+        {
+            var classifier = Build("red", "blue");
+
+            classifier.Teach(
+            [
+                new LabelledImage(Solid(255, 0, 0), "red"),
+                new LabelledImage(Solid(0, 0, 255), "blue"),
+                new LabelledImage(Solid(230, 25, 25), "red"),
+                new LabelledImage(Solid(25, 25, 230), "blue")
+            ], 0, Options());
+
+            return classifier;
+        }
+
+        // ----------------------------------------------------
+
+        private static string SaveToText(IImageClassifier classifier)
+        {
+            using var stream = new MemoryStream();
+
+            classifier.Save(stream);
+
+            return Encoding.UTF8.GetString(stream.ToArray());
+        }
+
+        // ----------------------------------------------------
+
+        private static ImageClassifier LoadFromText(string text, int gridSize = 1)
+        {
+            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(text));
+
+            return ImageClassifier.Load(stream, new PixelGridFeatureExtractor(gridSize), 99);
         }
 
         // ----------------------------------------------------
@@ -435,6 +475,209 @@ namespace AIWorkbench.Core.Tests.Images
             Assert.AreEqual(answer, classifier.Classify(miss));
             Assert.AreEqual("red", classifier.Classify(Solid(255, 0, 0)));
             Assert.AreEqual("blue", classifier.Classify(Solid(0, 0, 255)));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Save_NullStream_Throws()
+        {
+            // -------
+            // Arrange
+
+            IImageClassifier classifier = Build("red", "blue");
+
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<ArgumentNullException>(() => classifier.Save(null!));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Load_NullStream_Throws()
+        {
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<ArgumentNullException>(() => ImageClassifier.Load(null!, new PixelGridFeatureExtractor(1), 1));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Load_NullExtractor_Throws()
+        {
+            // -------
+            // Arrange
+
+            using var stream = new MemoryStream();
+
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<ArgumentNullException>(() => ImageClassifier.Load(stream, null!, 1));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void SaveThenLoad_RestoresCategoriesMemoryAndAnswers()
+        {
+            // -------
+            // Arrange
+
+            var classifier = Taught();
+            var image = Solid(255, 0, 0);
+
+            // ---
+            // Act
+
+            var text = SaveToText(classifier);
+            var loaded = LoadFromText(text);
+
+            // ------
+            // Assert
+
+            CollectionAssert.AreEqual(new[] { "red", "blue" }, loaded.Categories.ToArray());
+            Assert.AreEqual(4, loaded.MemoryCount);
+            Assert.AreEqual(classifier.Classify(image), loaded.Classify(image));
+
+            var before = classifier.Score(image);
+            var after = loaded.Score(image);
+
+            for(var i = 0; i < before.Length; i++)
+            {
+                Assert.AreEqual(before[i], after[i], 1e-12);
+            }
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Load_ThenKeepLearning_AddsToTheRestoredModel()
+        {
+            // -------
+            // Arrange
+
+            var classifier = Taught();
+
+            // ---
+            // Act
+
+            var loaded = LoadFromText(SaveToText(classifier));
+
+            loaded.AddCategory("green", [Solid(0, 255, 0), Solid(25, 230, 25)], 100, Options());
+
+            // ------
+            // Assert
+
+            CollectionAssert.AreEqual(new[] { "red", "blue", "green" }, loaded.Categories.ToArray());
+            Assert.AreEqual(6, loaded.MemoryCount);
+            Assert.AreEqual("green", loaded.Classify(Solid(0, 255, 0)));
+            Assert.AreEqual("red", loaded.Classify(Solid(255, 0, 0)));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Load_NotAnImageSession_Throws()
+        {
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<InvalidDataException>(() => LoadFromText("{}"));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Load_JsonNull_Throws()
+        {
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<InvalidDataException>(() => LoadFromText("null"));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Load_MalformedJson_Throws()
+        {
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<JsonException>(() => LoadFromText("{ not json"));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Load_ExtractorWithDifferentFeatureCount_Throws()
+        {
+            // -------
+            // Arrange
+
+            var classifier = Taught();
+            var text = SaveToText(classifier);
+
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<InvalidDataException>(() => LoadFromText(text, 2));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Load_CategoryCountDifferentFromNetwork_Throws()
+        {
+            // -------
+            // Arrange
+
+            var classifier = Taught();
+            var text = SaveToText(classifier).Replace("\"Categories\":[\"red\",\"blue\"]", "\"Categories\":[\"red\"]");
+
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<InvalidDataException>(() => LoadFromText(text));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Load_DuplicateCategoryNames_Throws()
+        {
+            // -------
+            // Arrange
+
+            var classifier = Taught();
+            var text = SaveToText(classifier).Replace("\"Categories\":[\"red\",\"blue\"]", "\"Categories\":[\"red\",\"RED\"]");
+
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<InvalidDataException>(() => LoadFromText(text));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Load_NullCategories_Throws()
+        {
+            // -------
+            // Arrange
+
+            var classifier = Taught();
+            var text = SaveToText(classifier).Replace("\"Categories\":[\"red\",\"blue\"]", "\"Categories\":null");
+
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<InvalidDataException>(() => LoadFromText(text));
         }
     }
 }

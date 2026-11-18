@@ -52,6 +52,8 @@ namespace AIWorkbench
             _fixButton = new Button();
             _replayLabel = new Label();
             _replayBox = new NumericUpDown();
+            _openButton = new Button();
+            _saveButton = new Button();
             _log = new TextBox();
             ((System.ComponentModel.ISupportInitialize)_picture).BeginInit();
             _setupGroup.SuspendLayout();
@@ -280,15 +282,36 @@ namespace AIWorkbench
             _replayBox.TextAlign = HorizontalAlignment.Center;
             _replayBox.Value = new decimal(new int[] { 20, 0, 0, 0 });
             // 
+            // _openButton
+            // 
+            _openButton.Location = new Point(390, 366);
+            _openButton.Name = "_openButton";
+            _openButton.Size = new Size(140, 27);
+            _openButton.TabIndex = 8;
+            _openButton.Text = "Open session...";
+            _openButton.UseVisualStyleBackColor = true;
+            _openButton.Click += OnOpenSession;
+            // 
+            // _saveButton
+            // 
+            _saveButton.Enabled = false;
+            _saveButton.Location = new Point(540, 366);
+            _saveButton.Name = "_saveButton";
+            _saveButton.Size = new Size(140, 27);
+            _saveButton.TabIndex = 9;
+            _saveButton.Text = "Save session...";
+            _saveButton.UseVisualStyleBackColor = true;
+            _saveButton.Click += OnSaveSession;
+            // 
             // _log
             // 
-            _log.Location = new Point(390, 368);
+            _log.Location = new Point(390, 404);
             _log.Multiline = true;
             _log.Name = "_log";
             _log.ReadOnly = true;
             _log.ScrollBars = ScrollBars.Vertical;
-            _log.Size = new Size(498, 214);
-            _log.TabIndex = 8;
+            _log.Size = new Size(498, 178);
+            _log.TabIndex = 10;
             // 
             // ImageLabForm
             // 
@@ -303,13 +326,15 @@ namespace AIWorkbench
             Controls.Add(_askGroup);
             Controls.Add(_replayLabel);
             Controls.Add(_replayBox);
+            Controls.Add(_openButton);
+            Controls.Add(_saveButton);
             Controls.Add(_log);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
             Name = "ImageLabForm";
             ShowInTaskbar = false;
-            StartPosition = FormStartPosition.CenterParent;
+            StartPosition = FormStartPosition.Manual;
             Text = "Image lab";
             ((System.ComponentModel.ISupportInitialize)_picture).EndInit();
             _setupGroup.ResumeLayout(false);
@@ -349,6 +374,8 @@ namespace AIWorkbench
         private Button _fixButton;
         private Label _replayLabel;
         private NumericUpDown _replayBox;
+        private Button _openButton;
+        private Button _saveButton;
         private TextBox _log;
     }
 }

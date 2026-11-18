@@ -6,6 +6,8 @@
 //
 #endregion
 
+using System.Text.Json;
+
 using AIWorkbench.Core.Images;
 using AIWorkbench.Core.Training;
 
@@ -23,6 +25,7 @@ namespace AIWorkbench
     {
         private const int GridSize = 4;
         private const int HiddenCount = 16;
+        private const string SessionFilter = "Image lab session (*.json)|*.json";
         private const string PictureFilter = "Pictures|*.png;*.jpg;*.jpeg;*.bmp;*.gif|All files|*.*";
         private IImageClassifier? _classifier;
         private RawImage? _asked;
@@ -36,6 +39,32 @@ namespace AIWorkbench
         public ImageLabForm()
         {
             InitializeComponent();
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Centres the window on its parent, and keeps it on the screen.
+        ///     Windows' own "centre on parent" setting is not reliable for a
+        ///     window shown with Show, so the position is worked out here.
+        /// </summary>
+        /// <param name="e">
+        ///     Not used.
+        /// </param>
+
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+
+            if(Owner is null)
+            {
+                return;
+            }
+
+            var area = Screen.FromControl(Owner).WorkingArea;
+            var x = Owner.Left + (Owner.Width - Width) / 2;
+            var y = Owner.Top + (Owner.Height - Height) / 2;
+
+            Location = new Point(Math.Max(area.Left, Math.Min(x, area.Right - Width)), Math.Max(area.Top, Math.Min(y, area.Bottom - Height)));
         }
 
         // ------------------------------------------------
@@ -58,13 +87,92 @@ namespace AIWorkbench
                 return;
             }
 
+            ShowStarted();
+
+            Report("Started. Teach some pictures of each category, then ask about a new picture.");
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Saves the whole session: the categories, the model and the
+        ///     remembered examples.
+        /// </summary>
+
+        private void OnSaveSession(object? sender, EventArgs e)
+        {
+            using var dialog = new SaveFileDialog { Filter = SessionFilter, DefaultExt = "json", Title = "Save image lab session" };
+
+            if(_classifier is null || dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            try
+            {
+                using var stream = File.Create(dialog.FileName);
+
+                _classifier.Save(stream);
+
+                Report($"Saved the session to {Path.GetFileName(dialog.FileName)}.");
+            }
+            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException)
+            {
+                Report($"Could not save: {ex.Message}");
+            }
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Opens a saved session and carries on from it.
+        /// </summary>
+
+        private void OnOpenSession(object? sender, EventArgs e)
+        {
+            using var dialog = new OpenFileDialog { Filter = SessionFilter, Title = "Open image lab session" };
+
+            if(dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            try
+            {
+                using var stream = File.OpenRead(dialog.FileName);
+
+                _classifier = ImageClassifier.Load(stream, new PixelGridFeatureExtractor(GridSize), Environment.TickCount);
+            }
+            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
+            {
+                Report($"Could not open {Path.GetFileName(dialog.FileName)}: {ex.Message}");
+
+                return;
+            }
+
+            _asked = null;
+            _guess = "";
+            _actualCombo.Enabled = false;
+            _fixButton.Enabled = false;
+            _answerLabel.Text = "Choose a picture to ask the model about it.";
+
+            ShowStarted();
+
+            Report($"Opened {Path.GetFileName(dialog.FileName)}: {_classifier.Categories.Count} categories, {_classifier.MemoryCount} remembered examples.");
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Switches the window from "set up" to "ready to teach".
+        /// </summary>
+
+        private void ShowStarted()
+        {
             _setupGroup.Enabled = false;
             _teachGroup.Enabled = true;
             _newGroup.Enabled = true;
             _askGroup.Enabled = true;
+            _saveButton.Enabled = true;
 
             RefreshCategories();
-            Report("Started. Teach some pictures of each category, then ask about a new picture.");
         }
 
         // ------------------------------------------------

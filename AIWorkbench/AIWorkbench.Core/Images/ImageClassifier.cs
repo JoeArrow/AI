@@ -6,10 +6,13 @@
 //
 #endregion
 
+using System.Text.Json;
+
 using AIWorkbench.Core.Activation;
 using AIWorkbench.Core.Initialization;
 using AIWorkbench.Core.Loss;
 using AIWorkbench.Core.Network;
+using AIWorkbench.Core.Persistence;
 using AIWorkbench.Core.Training;
 
 namespace AIWorkbench.Core.Images
@@ -53,6 +56,17 @@ namespace AIWorkbench.Core.Images
         /// </param>
 
         public ImageClassifier(IFeatureExtractor extractor, IReadOnlyList<string> categories, int seed, int hiddenCount = 16, ILossFunction? loss = null)
+            : this(extractor, categories, seed, hiddenCount, loss, null, [])
+        {
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Creates a classifier, either new or from a saved network and
+        ///     its remembered examples.
+        /// </summary>
+
+        private ImageClassifier(IFeatureExtractor extractor, IReadOnlyList<string> categories, int seed, int hiddenCount, ILossFunction? loss, INeuralNetwork? network, IReadOnlyList<TrainingSample> samples)
         {
             ArgumentNullException.ThrowIfNull(extractor);
             ArgumentNullException.ThrowIfNull(categories);
@@ -75,7 +89,114 @@ namespace AIWorkbench.Core.Images
             _memory = new SampleMemory(new Random(seed + 1));
             _learner = new IncrementalLearner(new Trainer(loss ?? new BinaryCrossEntropyLoss(), new Random(seed + 2)), _memory);
 
-            Network = new NeuralNetwork(new[] { extractor.FeatureCount, hiddenCount, categories.Count }, new SigmoidActivation(), _initializer);
+            Network = network ?? new NeuralNetwork(new[] { extractor.FeatureCount, hiddenCount, categories.Count }, new SigmoidActivation(), _initializer);
+
+            foreach(var sample in samples)
+            {
+                _memory.Add(sample);
+            }
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Opens a session saved by Save and carries on from it.
+        /// </summary>
+        /// <param name="stream">
+        ///     The stream to read.
+        /// </param>
+        /// <param name="extractor">
+        ///     The feature extractor to use. It must give as many features as
+        ///     the saved network has inputs, so it should be built the same
+        ///     way as when the session was saved.
+        /// </param>
+        /// <param name="seed">
+        ///     Seeds the random numbers.
+        /// </param>
+        /// <param name="loss">
+        ///     The loss function; cross-entropy when omitted.
+        /// </param>
+        /// <returns>
+        ///     The classifier, with its model, categories and memory restored.
+        /// </returns>
+        /// <exception cref="InvalidDataException">
+        ///     The stream is not a saved image-lab session, or does not fit
+        ///     the extractor.
+        /// </exception>
+
+        public static ImageClassifier Load(Stream stream, IFeatureExtractor extractor, int seed, ILossFunction? loss = null)
+        {
+            ArgumentNullException.ThrowIfNull(stream);
+            ArgumentNullException.ThrowIfNull(extractor);
+
+            var data = JsonSerializer.Deserialize<ImageSessionData>(stream);
+
+            if(data == null || data.Categories == null || data.Session.ValueKind != JsonValueKind.Object)
+            {
+                throw new InvalidDataException("The stream does not contain a saved image-lab session.");
+            }
+
+            using var sessionStream = new MemoryStream();
+
+            using(var writer = new Utf8JsonWriter(sessionStream))
+            {
+                data.Session.WriteTo(writer);
+            }
+
+            sessionStream.Position = 0;
+
+            var session = CreateSessionSerializer().Load(sessionStream);
+            var network = session.Network;
+
+            if(network.InputCount != extractor.FeatureCount)
+            {
+                throw new InvalidDataException("The saved network does not fit this feature extractor.");
+            }
+
+            if(network.Layers.Count != 2 || network.OutputCount != data.Categories.Length)
+            {
+                throw new InvalidDataException("The saved network does not match the saved categories.");
+            }
+
+            try
+            {
+                return new ImageClassifier(extractor, data.Categories, seed, network.Layers[0].OutputCount, loss, network, session.Samples);
+            }
+            catch(ArgumentException ex)
+            {
+                throw new InvalidDataException("The saved categories are not valid.", ex);
+            }
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Saves the category names, the network and the remembered
+        ///     examples.
+        /// </summary>
+
+        public void Save(Stream stream)
+        {
+            ArgumentNullException.ThrowIfNull(stream);
+
+            using var sessionStream = new MemoryStream();
+
+            CreateSessionSerializer().Save(Network, _memory.Samples, sessionStream);
+
+            sessionStream.Position = 0;
+
+            using var session = JsonDocument.Parse(sessionStream);
+
+            JsonSerializer.Serialize(stream, new ImageSessionData { Categories = _categories.ToArray(), Session = session.RootElement });
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Makes the serializer that reads and writes the network and its
+        ///     remembered examples.
+        /// </summary>
+
+        private static SessionSerializer CreateSessionSerializer()
+        {
+            return new SessionSerializer(new ModelSerializer(new SigmoidActivation()));
         }
 
         // ------------------------------------------------
