@@ -37,5 +37,27 @@ namespace AIWorkbench.Core.Training
         /// </returns>
 
         TrainingResult Train(INeuralNetwork network, IReadOnlyList<TrainingSample> samples, TrainingOptions options);
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Trains the network, asking for the samples again at the
+        ///     start of every epoch. This lets each epoch use a different
+        ///     selection, such as freshly chosen replayed samples.
+        /// </summary>
+        /// <param name="network">
+        ///     The network to teach.
+        /// </param>
+        /// <param name="epochSamples">
+        ///     Supplies the examples for one epoch. It is called once per epoch
+        ///     and must return at least one sample.
+        /// </param>
+        /// <param name="options">
+        ///     The training settings.
+        /// </param>
+        /// <returns>
+        ///     A description of the training run.
+        /// </returns>
+
+        TrainingResult Train(INeuralNetwork network, Func<IReadOnlyList<TrainingSample>> epochSamples, TrainingOptions options);
     }
 }

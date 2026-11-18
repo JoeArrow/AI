@@ -88,8 +88,8 @@ namespace AIWorkbench.Core.Tests.Training
 
             memory.Setup(m => m.Sample(1)).Returns(new List<TrainingSample> { older });
 
-            trainer.Setup(t => t.Train(network, It.IsAny<IReadOnlyList<TrainingSample>>(), options))
-                   .Callback<INeuralNetwork, IReadOnlyList<TrainingSample>, TrainingOptions>((n, s, o) => batch = s)
+            trainer.Setup(t => t.Train(network, It.IsAny<Func<IReadOnlyList<TrainingSample>>>(), options))
+                   .Callback<INeuralNetwork, Func<IReadOnlyList<TrainingSample>>, TrainingOptions>((n, s, o) => batch = s())
                    .Returns(CreateResult());
 
             // ---
@@ -127,7 +127,7 @@ namespace AIWorkbench.Core.Tests.Training
             memory.Setup(m => m.Sample(0)).Returns(new List<TrainingSample>());
             memory.Setup(m => m.Add(fresh)).Callback(() => calls.Add("remember"));
 
-            trainer.Setup(t => t.Train(network, It.IsAny<IReadOnlyList<TrainingSample>>(), It.IsAny<TrainingOptions>()))
+            trainer.Setup(t => t.Train(network, It.IsAny<Func<IReadOnlyList<TrainingSample>>>(), It.IsAny<TrainingOptions>()))
                    .Callback(() => calls.Add("train"))
                    .Returns(CreateResult());
 
@@ -160,7 +160,7 @@ namespace AIWorkbench.Core.Tests.Training
             // Mock Setup
 
             memory.Setup(m => m.Sample(0)).Returns(new List<TrainingSample>());
-            trainer.Setup(t => t.Train(network, It.IsAny<IReadOnlyList<TrainingSample>>(), It.IsAny<TrainingOptions>())).Returns(expected);
+            trainer.Setup(t => t.Train(network, It.IsAny<Func<IReadOnlyList<TrainingSample>>>(), It.IsAny<TrainingOptions>())).Returns(expected);
 
             // ---
             // Act
@@ -195,7 +195,7 @@ namespace AIWorkbench.Core.Tests.Training
             memory.Setup(m => m.AddClass()).Callback(() => calls.Add("update memory"));
             memory.Setup(m => m.Sample(0)).Returns(new List<TrainingSample>());
 
-            trainer.Setup(t => t.Train(network.Object, It.IsAny<IReadOnlyList<TrainingSample>>(), It.IsAny<TrainingOptions>()))
+            trainer.Setup(t => t.Train(network.Object, It.IsAny<Func<IReadOnlyList<TrainingSample>>>(), It.IsAny<TrainingOptions>()))
                    .Callback(() => calls.Add("train"))
                    .Returns(CreateResult());
 
@@ -228,6 +228,50 @@ namespace AIWorkbench.Core.Tests.Training
 
             Assert.ThrowsExactly<ArgumentNullException>(() => learner.LearnNewClass(network, null!, samples, 0, new TrainingOptions()));
             Assert.ThrowsExactly<ArgumentNullException>(() => learner.LearnNewClass(null!, initializer, samples, 0, new TrainingOptions()));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Learn_ChoosesTheReplayedSamplesAgainForEveryEpoch()
+        {
+            // -------
+            // Arrange
+
+            var fresh = CreateSample(1.0);
+            var first = CreateSample(2.0);
+            var second = CreateSample(3.0);
+            var trainer = new Mock<ITrainer>();
+            var memory = new Mock<ISampleMemory>();
+            var batches = new List<IReadOnlyList<TrainingSample>>();
+            var network = new Mock<INeuralNetwork>().Object;
+            IIncrementalLearner learner = new IncrementalLearner(trainer.Object, memory.Object);
+
+            // ----------
+            // Mock Setup
+
+            memory.SetupSequence(m => m.Sample(1))
+                  .Returns(new List<TrainingSample> { first })
+                  .Returns(new List<TrainingSample> { second });
+
+            trainer.Setup(t => t.Train(network, It.IsAny<Func<IReadOnlyList<TrainingSample>>>(), It.IsAny<TrainingOptions>()))
+                   .Callback<INeuralNetwork, Func<IReadOnlyList<TrainingSample>>, TrainingOptions>((n, s, o) => { batches.Add(s()); batches.Add(s()); })
+                   .Returns(CreateResult());
+
+            // ---
+            // Act
+
+            learner.Learn(network, new List<TrainingSample> { fresh }, 1, new TrainingOptions());
+
+            // ------
+            // Assert
+
+            Assert.AreEqual(2, batches.Count);
+            Assert.AreSame(fresh, batches[0][0]);
+            Assert.AreSame(fresh, batches[1][0]);
+            Assert.AreSame(first, batches[0][1]);
+            Assert.AreSame(second, batches[1][1]);
+            memory.Verify(m => m.Sample(1), Times.Exactly(2));
         }
     }
 }

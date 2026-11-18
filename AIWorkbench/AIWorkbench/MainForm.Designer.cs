@@ -50,6 +50,9 @@ namespace AIWorkbench
             _teachButton = new Button();
             _missGroup = new GroupBox();
             _resetButton = new Button();
+            _sizeGroup = new GroupBox();
+            _sizeNote = new Label();
+            _hiddenBox = new NumericUpDown();
             _teachGroup = new GroupBox();
             _cornerButton = new Button();
             _cornerGroup = new GroupBox();
@@ -57,14 +60,16 @@ namespace AIWorkbench
             _replayBox = new NumericUpDown();
             _sidePanel = new FlowLayoutPanel();
             _buttonPanel = new FlowLayoutPanel();
+            _menuStrip.SuspendLayout();
             _missGroup.SuspendLayout();
+            _sizeGroup.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)_hiddenBox).BeginInit();
             _teachGroup.SuspendLayout();
             _cornerGroup.SuspendLayout();
             _replayGroup.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)_replayBox).BeginInit();
             _sidePanel.SuspendLayout();
             _buttonPanel.SuspendLayout();
-            _menuStrip.SuspendLayout();
             SuspendLayout();
             // 
             // _map
@@ -72,11 +77,64 @@ namespace AIWorkbench
             _map.BackColor = Color.White;
             _map.Cursor = Cursors.Cross;
             _map.Dock = DockStyle.Fill;
-            _map.Location = new Point(0, 0);
+            _map.Location = new Point(0, 24);
             _map.Name = "_map";
-            _map.Size = new Size(640, 720);
+            _map.Size = new Size(640, 816);
             _map.TabIndex = 0;
             _map.PointClicked += OnPointClicked;
+            // 
+            // _menuStrip
+            // 
+            _menuStrip.Items.AddRange(new ToolStripItem[] { _fileMenu, _helpMenu });
+            _menuStrip.Location = new Point(0, 0);
+            _menuStrip.Name = "_menuStrip";
+            _menuStrip.Size = new Size(950, 24);
+            _menuStrip.TabIndex = 2;
+            // 
+            // _fileMenu
+            // 
+            _fileMenu.DropDownItems.AddRange(new ToolStripItem[] { _openItem, _saveItem });
+            _fileMenu.Name = "_fileMenu";
+            _fileMenu.Size = new Size(37, 20);
+            _fileMenu.Text = "&File";
+            // 
+            // _openItem
+            // 
+            _openItem.Name = "_openItem";
+            _openItem.ShortcutKeys = Keys.Control | Keys.O;
+            _openItem.Size = new Size(192, 22);
+            _openItem.Text = "&Open model...";
+            _openItem.Click += OnOpenModel;
+            // 
+            // _saveItem
+            // 
+            _saveItem.Name = "_saveItem";
+            _saveItem.ShortcutKeys = Keys.Control | Keys.S;
+            _saveItem.Size = new Size(192, 22);
+            _saveItem.Text = "&Save model...";
+            _saveItem.Click += OnSaveModel;
+            // 
+            // _helpMenu
+            // 
+            _helpMenu.DropDownItems.AddRange(new ToolStripItem[] { _helpItem, _aboutDataItem });
+            _helpMenu.Name = "_helpMenu";
+            _helpMenu.Size = new Size(44, 20);
+            _helpMenu.Text = "&Help";
+            // 
+            // _helpItem
+            // 
+            _helpItem.Name = "_helpItem";
+            _helpItem.ShortcutKeys = Keys.F1;
+            _helpItem.Size = new Size(220, 22);
+            _helpItem.Text = "&How to use this window";
+            _helpItem.Click += OnHelp;
+            // 
+            // _aboutDataItem
+            // 
+            _aboutDataItem.Name = "_aboutDataItem";
+            _aboutDataItem.Size = new Size(220, 22);
+            _aboutDataItem.Text = "About &data";
+            _aboutDataItem.Click += OnAboutData;
             // 
             // _missNote
             // 
@@ -88,7 +146,7 @@ namespace AIWorkbench
             // 
             // _logBox
             // 
-            _logBox.Location = new Point(9, 517);
+            _logBox.Location = new Point(9, 635);
             _logBox.Multiline = true;
             _logBox.Name = "_logBox";
             _logBox.ReadOnly = true;
@@ -142,7 +200,7 @@ namespace AIWorkbench
             // 
             // _statusLabel
             // 
-            _statusLabel.Location = new Point(9, 494);
+            _statusLabel.Location = new Point(9, 612);
             _statusLabel.Name = "_statusLabel";
             _statusLabel.Size = new Size(276, 20);
             _statusLabel.TabIndex = 5;
@@ -162,7 +220,7 @@ namespace AIWorkbench
             // 
             _missGroup.Controls.Add(_missNote);
             _missGroup.Controls.Add(_classBox);
-            _missGroup.Location = new Point(9, 115);
+            _missGroup.Location = new Point(9, 233);
             _missGroup.Name = "_missGroup";
             _missGroup.Size = new Size(276, 112);
             _missGroup.TabIndex = 1;
@@ -179,11 +237,41 @@ namespace AIWorkbench
             _resetButton.UseVisualStyleBackColor = true;
             _resetButton.Click += OnReset;
             // 
+            // _sizeGroup
+            // 
+            _sizeGroup.Controls.Add(_sizeNote);
+            _sizeGroup.Controls.Add(_hiddenBox);
+            _sizeGroup.Location = new Point(9, 9);
+            _sizeGroup.Name = "_sizeGroup";
+            _sizeGroup.Size = new Size(276, 112);
+            _sizeGroup.TabIndex = 7;
+            _sizeGroup.TabStop = false;
+            _sizeGroup.Text = "Network size";
+            // 
+            // _sizeNote
+            // 
+            _sizeNote.Location = new Point(10, 20);
+            _sizeNote.Name = "_sizeNote";
+            _sizeNote.Size = new Size(256, 50);
+            _sizeNote.TabIndex = 0;
+            _sizeNote.Text = "Hidden neurons: more of them let the boundary bend in more ways. Changeable only before the first lesson; use Start over to change it later.";
+            // 
+            // _hiddenBox
+            // 
+            _hiddenBox.Location = new Point(10, 78);
+            _hiddenBox.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
+            _hiddenBox.Name = "_hiddenBox";
+            _hiddenBox.Size = new Size(80, 23);
+            _hiddenBox.TabIndex = 1;
+            _hiddenBox.TextAlign = HorizontalAlignment.Center;
+            _hiddenBox.Value = new decimal(new int[] { 8, 0, 0, 0 });
+            _hiddenBox.ValueChanged += OnHiddenCountChanged;
+            // 
             // _teachGroup
             // 
             _teachGroup.Controls.Add(_teachNote);
             _teachGroup.Controls.Add(_teachButton);
-            _teachGroup.Location = new Point(9, 9);
+            _teachGroup.Location = new Point(9, 127);
             _teachGroup.Name = "_teachGroup";
             _teachGroup.Size = new Size(276, 100);
             _teachGroup.TabIndex = 0;
@@ -204,7 +292,7 @@ namespace AIWorkbench
             // 
             _cornerGroup.Controls.Add(_cornerNote);
             _cornerGroup.Controls.Add(_cornerButton);
-            _cornerGroup.Location = new Point(9, 233);
+            _cornerGroup.Location = new Point(9, 351);
             _cornerGroup.Name = "_cornerGroup";
             _cornerGroup.Size = new Size(276, 100);
             _cornerGroup.TabIndex = 2;
@@ -215,7 +303,7 @@ namespace AIWorkbench
             // 
             _replayGroup.Controls.Add(_replayNote);
             _replayGroup.Controls.Add(_replayBox);
-            _replayGroup.Location = new Point(9, 339);
+            _replayGroup.Location = new Point(9, 457);
             _replayGroup.Name = "_replayGroup";
             _replayGroup.Size = new Size(276, 112);
             _replayGroup.TabIndex = 3;
@@ -225,15 +313,16 @@ namespace AIWorkbench
             // _replayBox
             // 
             _replayBox.Location = new Point(10, 78);
-            _replayBox.Maximum = new decimal(new int[] { 100, 0, 0, 0 });
             _replayBox.Name = "_replayBox";
             _replayBox.Size = new Size(80, 23);
             _replayBox.TabIndex = 1;
+            _replayBox.TextAlign = HorizontalAlignment.Center;
             _replayBox.Value = new decimal(new int[] { 10, 0, 0, 0 });
             // 
             // _sidePanel
             // 
             _sidePanel.AutoScroll = true;
+            _sidePanel.Controls.Add(_sizeGroup);
             _sidePanel.Controls.Add(_teachGroup);
             _sidePanel.Controls.Add(_missGroup);
             _sidePanel.Controls.Add(_cornerGroup);
@@ -243,10 +332,10 @@ namespace AIWorkbench
             _sidePanel.Controls.Add(_logBox);
             _sidePanel.Dock = DockStyle.Right;
             _sidePanel.FlowDirection = FlowDirection.TopDown;
-            _sidePanel.Location = new Point(640, 0);
+            _sidePanel.Location = new Point(640, 24);
             _sidePanel.Name = "_sidePanel";
             _sidePanel.Padding = new Padding(6);
-            _sidePanel.Size = new Size(310, 720);
+            _sidePanel.Size = new Size(310, 816);
             _sidePanel.TabIndex = 1;
             _sidePanel.WrapContents = false;
             // 
@@ -255,69 +344,16 @@ namespace AIWorkbench
             _buttonPanel.AutoSize = true;
             _buttonPanel.Controls.Add(_stopButton);
             _buttonPanel.Controls.Add(_resetButton);
-            _buttonPanel.Location = new Point(9, 457);
+            _buttonPanel.Location = new Point(9, 575);
             _buttonPanel.Name = "_buttonPanel";
             _buttonPanel.Size = new Size(272, 34);
             _buttonPanel.TabIndex = 4;
-            // 
-            // _menuStrip
-            // 
-            _menuStrip.Items.AddRange(new ToolStripItem[] { _fileMenu, _helpMenu });
-            _menuStrip.Location = new Point(0, 0);
-            _menuStrip.Name = "_menuStrip";
-            _menuStrip.Size = new Size(950, 24);
-            _menuStrip.TabIndex = 2;
-            // 
-            // _fileMenu
-            // 
-            _fileMenu.DropDownItems.AddRange(new ToolStripItem[] { _openItem, _saveItem });
-            _fileMenu.Name = "_fileMenu";
-            _fileMenu.Size = new Size(37, 20);
-            _fileMenu.Text = "&File";
-            // 
-            // _openItem
-            // 
-            _openItem.Name = "_openItem";
-            _openItem.ShortcutKeys = Keys.Control | Keys.O;
-            _openItem.Size = new Size(230, 22);
-            _openItem.Text = "&Open model...";
-            _openItem.Click += OnOpenModel;
-            // 
-            // _saveItem
-            // 
-            _saveItem.Name = "_saveItem";
-            _saveItem.ShortcutKeys = Keys.Control | Keys.S;
-            _saveItem.Size = new Size(230, 22);
-            _saveItem.Text = "&Save model...";
-            _saveItem.Click += OnSaveModel;
-            // 
-            // _helpMenu
-            // 
-            _helpMenu.DropDownItems.AddRange(new ToolStripItem[] { _helpItem, _aboutDataItem });
-            _helpMenu.Name = "_helpMenu";
-            _helpMenu.Size = new Size(44, 20);
-            _helpMenu.Text = "&Help";
-            // 
-            // _helpItem
-            // 
-            _helpItem.Name = "_helpItem";
-            _helpItem.ShortcutKeys = Keys.F1;
-            _helpItem.Size = new Size(230, 22);
-            _helpItem.Text = "&How to use this window";
-            _helpItem.Click += OnHelp;
-            // 
-            // _aboutDataItem
-            // 
-            _aboutDataItem.Name = "_aboutDataItem";
-            _aboutDataItem.Size = new Size(230, 22);
-            _aboutDataItem.Text = "About &data";
-            _aboutDataItem.Click += OnAboutData;
             // 
             // MainForm
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(950, 720);
+            ClientSize = new Size(950, 840);
             Controls.Add(_map);
             Controls.Add(_sidePanel);
             Controls.Add(_menuStrip);
@@ -328,7 +364,11 @@ namespace AIWorkbench
             StartPosition = FormStartPosition.CenterScreen;
             Text = "AIWorkbench - Watch a network learn";
             FormClosing += OnFormClosing;
+            _menuStrip.ResumeLayout(false);
+            _menuStrip.PerformLayout();
             _missGroup.ResumeLayout(false);
+            _sizeGroup.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)_hiddenBox).EndInit();
             _teachGroup.ResumeLayout(false);
             _cornerGroup.ResumeLayout(false);
             _replayGroup.ResumeLayout(false);
@@ -336,8 +376,6 @@ namespace AIWorkbench
             _sidePanel.ResumeLayout(false);
             _sidePanel.PerformLayout();
             _buttonPanel.ResumeLayout(false);
-            _menuStrip.ResumeLayout(false);
-            _menuStrip.PerformLayout();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -355,6 +393,9 @@ namespace AIWorkbench
         private Button _teachButton;
         private GroupBox _missGroup;
         private Button _resetButton;
+        private GroupBox _sizeGroup;
+        private Label _sizeNote;
+        private NumericUpDown _hiddenBox;
         private GroupBox _teachGroup;
         private Button _cornerButton;
         private GroupBox _cornerGroup;

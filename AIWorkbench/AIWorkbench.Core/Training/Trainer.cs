@@ -66,28 +66,57 @@ namespace AIWorkbench.Core.Training
 
         public TrainingResult Train(INeuralNetwork network, IReadOnlyList<TrainingSample> samples, TrainingOptions options)
         {
-            ArgumentNullException.ThrowIfNull(network);
             ArgumentNullException.ThrowIfNull(samples);
+
+            return Train(network, () => samples, options);
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Trains the network in place, asking for the samples again at
+        ///     the start of every epoch. The error reported for an epoch is
+        ///     the average over that epoch's samples, measured as each sample
+        ///     is met, just before the network learns from it.
+        /// </summary>
+        /// <param name="network">
+        ///     The network to teach.
+        /// </param>
+        /// <param name="epochSamples">
+        ///     Supplies the examples for one epoch. It is called once per epoch
+        ///     and must return at least one sample.
+        /// </param>
+        /// <param name="options">
+        ///     The training settings.
+        /// </param>
+        /// <returns>
+        ///     A description of the training run.
+        /// </returns>
+
+        public TrainingResult Train(INeuralNetwork network, Func<IReadOnlyList<TrainingSample>> epochSamples, TrainingOptions options)
+        {
+            ArgumentNullException.ThrowIfNull(network);
+            ArgumentNullException.ThrowIfNull(epochSamples);
             ArgumentNullException.ThrowIfNull(options);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.Epochs);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.LearningRate);
 
-            if(samples.Count == 0)
-            {
-                throw new ArgumentException("At least one sample is required.", nameof(samples));
-            }
-
-            var order = new int[samples.Count];
-
-            for(var i = 0; i < order.Length; i++)
-            {
-                order[i] = i;
-            }
-
+            var order = new int[0];
             var history = new List<double>();
 
             for(var epoch = 0; epoch < options.Epochs; epoch++)
             {
+                var samples = epochSamples();
+
+                if(samples.Count == 0)
+                {
+                    throw new ArgumentException("At least one sample is required.", nameof(epochSamples));
+                }
+
+                if(order.Length != samples.Count)
+                {
+                    order = Enumerable.Range(0, samples.Count).ToArray();
+                }
+
                 Shuffle(order);
 
                 var totalLoss = 0.0;

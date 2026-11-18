@@ -74,7 +74,7 @@ namespace AIWorkbench.Core.Tests.Training
             // Act & Assert
 
             Assert.ThrowsExactly<ArgumentNullException>(() => trainer.Train(null!, samples, options));
-            Assert.ThrowsExactly<ArgumentNullException>(() => trainer.Train(network, null!, options));
+            Assert.ThrowsExactly<ArgumentNullException>(() => trainer.Train(network, (IReadOnlyList<TrainingSample>)null!, options));
             Assert.ThrowsExactly<ArgumentNullException>(() => trainer.Train(network, samples, null!));
         }
 
@@ -446,6 +446,112 @@ namespace AIWorkbench.Core.Tests.Training
             // A brand new network would start near 0.25. The second run starts where the first stopped.
 
             Assert.IsTrue(second.LossHistory[0] < 0.05);
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Train_EpochSamples_IsAskedForOncePerEpoch()
+        {
+            // -------
+            // Arrange
+
+            var network = new Mock<INeuralNetwork>();
+            var loss = new Mock<ILossFunction>();
+            ITrainer trainer = new Trainer(loss.Object, new Random(1));
+            var calls = 0;
+            var samples = CreateTwoSamples();
+            var options = new TrainingOptions { Epochs = 4 };
+
+            // ----------
+            // Mock Setup
+
+            network.Setup(n => n.Predict(It.IsAny<double[]>())).Returns(new[] { 0.5 });
+            loss.Setup(l => l.Calculate(It.IsAny<double[]>(), It.IsAny<double[]>())).Returns(0.25);
+            loss.Setup(l => l.Derivative(It.IsAny<double[]>(), It.IsAny<double[]>())).Returns(new[] { 0.1 });
+
+            // ---
+            // Act
+
+            trainer.Train(network.Object, () => { calls++; return samples; }, options);
+
+            // ------
+            // Assert
+
+            Assert.AreEqual(4, calls);
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Train_EpochSamples_CanDifferFromEpochToEpoch()
+        {
+            // -------
+            // Arrange
+
+            var network = new Mock<INeuralNetwork>();
+            var loss = new Mock<ILossFunction>();
+            ITrainer trainer = new Trainer(loss.Object, new Random(1));
+            var one = new List<TrainingSample> { CreateTwoSamples()[0] };
+            var two = CreateTwoSamples();
+            var batches = new Queue<List<TrainingSample>>(new[] { one, two, one });
+            var options = new TrainingOptions { Epochs = 3 };
+
+            // ----------
+            // Mock Setup
+
+            network.Setup(n => n.Predict(It.IsAny<double[]>())).Returns(new[] { 0.5 });
+            loss.Setup(l => l.Calculate(It.IsAny<double[]>(), It.IsAny<double[]>())).Returns(0.25);
+            loss.Setup(l => l.Derivative(It.IsAny<double[]>(), It.IsAny<double[]>())).Returns(new[] { 0.1 });
+
+            // ---
+            // Act
+
+            trainer.Train(network.Object, () => batches.Dequeue(), options);
+
+            // ------
+            // Assert
+
+            // 1 + 2 + 1 samples were met across the three epochs.
+
+            network.Verify(n => n.Predict(It.IsAny<double[]>()), Times.Exactly(4));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Train_EpochSamples_EmptyEpoch_Throws()
+        {
+            // -------
+            // Arrange
+
+            var network = new Mock<INeuralNetwork>();
+            var loss = new Mock<ILossFunction>();
+            ITrainer trainer = new Trainer(loss.Object, new Random(1));
+            var options = new TrainingOptions { Epochs = 2 };
+
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<ArgumentException>(() => trainer.Train(network.Object, () => new List<TrainingSample>(), options));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Train_NullEpochSamples_Throws()
+        {
+            // -------
+            // Arrange
+
+            var network = new Mock<INeuralNetwork>();
+            var loss = new Mock<ILossFunction>();
+            ITrainer trainer = new Trainer(loss.Object, new Random(1));
+
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<ArgumentNullException>(() => trainer.Train(network.Object, (Func<IReadOnlyList<TrainingSample>>)null!, new TrainingOptions()));
         }
     }
 }

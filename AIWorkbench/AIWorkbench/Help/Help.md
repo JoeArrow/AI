@@ -9,6 +9,10 @@ This window lets you **watch a small neural network learn**. The network is buil
 - Each **dot** is an example the network was taught. See **About data** in this menu for what the dots mean.
 - A dot with a thick **magenta ring** is one the network now gets wrong.
 
+## Network size
+
+**Hidden neurons** is how many neurons sit between the input and the answer. More of them let the boundary bend in more ways. Change it with the up/down box before the first lesson, and the map shows a new, untrained network each time. After the first lesson the box is locked so nothing you taught is lost. **Start over** unlocks it again.
+
 ## Step 1: Teach the first task
 
 Press **Teach two categories**. The map redraws every few epochs, so you can watch the boundary form. An epoch is one pass through all the examples. The log shows how many epochs it took and the final loss, which is the average error. Smaller is better.
@@ -30,6 +34,7 @@ Replay is how many **earlier examples are shown again** along with each new less
 
 - With replay at **0**, the network can overwrite what it knew. Watch for magenta rings on old dots.
 - With a **higher replay**, it keeps old knowledge better, but each lesson takes longer.
+- The replayed examples are **chosen again every epoch**, so over a lesson all the remembered examples get shown, not just the same few.
 - Replay can be as high as 100. Values above the number of remembered examples simply use all of them.
 - Rule of thumb from the tests: **0** forgets everything old, **10** keeps most of it but a few old dots may slip, and **100** (everything) keeps all of it.
 

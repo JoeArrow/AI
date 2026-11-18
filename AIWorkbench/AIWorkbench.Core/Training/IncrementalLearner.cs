@@ -16,7 +16,9 @@ namespace AIWorkbench.Core.Training
     ///     Continues learning from an existing network. New samples are
     ///     trained together with a random selection of remembered ones
     ///     (replay), because training on new samples alone makes a network
-    ///     drift toward them and forget the rest.
+    ///     drift toward them and forget the rest. The selection is made
+    ///     again for every epoch, so over a lesson every remembered sample
+    ///     gets replayed, not just the same few.
     /// </summary>
 
     public class IncrementalLearner : IIncrementalLearner
@@ -46,8 +48,9 @@ namespace AIWorkbench.Core.Training
 
         // ------------------------------------------------
         /// <summary>
-        ///     Trains the new samples together with replayed ones,
-        ///     then remembers the new samples.
+        ///     Trains the new samples together with replayed ones, choosing
+        ///     the replayed ones afresh for every epoch, then remembers
+        ///     the new samples.
         /// </summary>
         /// <param name="network">
         ///     The network to teach.
@@ -72,11 +75,7 @@ namespace AIWorkbench.Core.Training
             ArgumentNullException.ThrowIfNull(options);
             ArgumentOutOfRangeException.ThrowIfNegative(replayCount);
 
-            var batch = new List<TrainingSample>(newSamples);
-
-            batch.AddRange(_memory.Sample(replayCount));
-
-            var retVal = _trainer.Train(network, batch, options);
+            var retVal = _trainer.Train(network, () => BuildBatch(newSamples, replayCount), options);
 
             foreach(var sample in newSamples)
             {
@@ -119,6 +118,21 @@ namespace AIWorkbench.Core.Training
             _memory.AddClass();
 
             return Learn(network, newSamples, replayCount, options);
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Builds one epoch's samples: the new ones plus a fresh random
+        ///     selection of remembered ones.
+        /// </summary>
+
+        private List<TrainingSample> BuildBatch(IReadOnlyList<TrainingSample> newSamples, int replayCount)
+        {
+            var retVal = new List<TrainingSample>(newSamples);
+
+            retVal.AddRange(_memory.Sample(replayCount));
+
+            return retVal;
         }
     }
 }

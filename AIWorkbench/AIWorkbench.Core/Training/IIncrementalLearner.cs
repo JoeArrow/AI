@@ -23,7 +23,8 @@ namespace AIWorkbench.Core.Training
         /// <summary>
         ///     Learns new samples, such as the corrected answer to a miss.
         ///     A random selection of earlier samples is shown again
-        ///     alongside them, and the new samples are then remembered.
+        ///     alongside them, chosen afresh for every epoch, and the
+        ///     new samples are then remembered.
         /// </summary>
         /// <param name="network">
         ///     The network to teach. It keeps what it already knows.

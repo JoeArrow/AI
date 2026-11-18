@@ -22,9 +22,9 @@ namespace AIWorkbench
     public partial class MainForm : Form
     {
         private bool _busy;
+        private bool _syncingHiddenBox;
         private bool _stopRequested;
         private const int ReportEvery = 10;
-        private const int HiddenNeurons = 8;
         private const string ModelFileFilter = "AIWorkbench model (*.json)|*.json";
         private IPointExperiment _experiment = null!;
         private readonly Random _random = new Random();
@@ -115,6 +115,23 @@ namespace AIWorkbench
 
         // ------------------------------------------------
         /// <summary>
+        ///     Builds a new, untrained network with the chosen number of
+        ///     hidden neurons. The box is only enabled before the first
+        ///     lesson, so nothing that was learned is lost.
+        /// </summary>
+
+        private void OnHiddenCountChanged(object? sender, EventArgs e)
+        {
+            if(_syncingHiddenBox)
+            {
+                return;
+            }
+
+            StartNewExperiment();
+        }
+
+        // ------------------------------------------------
+        /// <summary>
         ///     Saves the network and the samples it remembers to a file.
         /// </summary>
 
@@ -171,6 +188,7 @@ namespace AIWorkbench
 
             _logBox.Clear();
             _map.ShowExperiment(_experiment);
+            ShowHiddenCount();
 
             RefreshClassChoices();
             SetBusy(false);
@@ -296,7 +314,7 @@ namespace AIWorkbench
 
         private void StartNewExperiment()
         {
-            _experiment = new PointExperiment(_random.Next(), HiddenNeurons, new BinaryCrossEntropyLoss());
+            _experiment = new PointExperiment(_random.Next(), (int)_hiddenBox.Value, new BinaryCrossEntropyLoss());
 
             _logBox.Clear();
             _map.ClassNames = _classNames;
@@ -304,7 +322,7 @@ namespace AIWorkbench
 
             RefreshClassChoices();
             SetBusy(false);
-            Report("A new, untrained network. Step 1: teach it two categories.");
+            Report($"A new, untrained network with {_experiment.HiddenCount} hidden neurons. Step 1: teach it two categories.");
         }
 
         // ------------------------------------------------
@@ -326,12 +344,29 @@ namespace AIWorkbench
             _menuStrip.Enabled = !busy;
             _classBox.Enabled = !busy;
             _replayBox.Enabled = !busy;
+            _hiddenBox.Enabled = !busy && _experiment.Samples.Count == 0;
             _resetButton.Enabled = !busy;
             _teachButton.Enabled = !busy && _experiment.Samples.Count == 0;
             _cornerButton.Enabled = !busy && _experiment.ClassCount == 2;
             _statusLabel.Text = busy ? "Learning..." : $"{_experiment.MemoryCount} samples remembered for replay";
 
             _map.Rebuild();
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Shows the loaded network's hidden neuron count in the box
+        ///     without building a new network.
+        /// </summary>
+
+        private void ShowHiddenCount()
+        {
+            _syncingHiddenBox = true;
+
+            _hiddenBox.Maximum = Math.Max(_hiddenBox.Maximum, _experiment.HiddenCount);
+            _hiddenBox.Value = _experiment.HiddenCount;
+
+            _syncingHiddenBox = false;
         }
 
         // ------------------------------------------------
