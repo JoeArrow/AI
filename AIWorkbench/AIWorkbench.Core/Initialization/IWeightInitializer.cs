@@ -10,10 +10,22 @@ namespace AIWorkbench.Core.Initialization
 {
     // ----------------------------------------------------
     /// <summary>
-    ///     IWeightInitializer Description
+    ///     Supplies the starting values for the weights of a layer.
     /// </summary>
 
     public interface IWeightInitializer
     {
+        // ------------------------------------------------
+        /// <summary>
+        ///     Returns the starting value for one weight.
+        /// </summary>
+        /// <param name="inputCount">
+        ///     The number of inputs feeding the neuron that owns the weight.
+        /// </param>
+        /// <returns>
+        ///     The starting weight.
+        /// </returns>
+
+        double NextWeight(int inputCount);
     }
 }

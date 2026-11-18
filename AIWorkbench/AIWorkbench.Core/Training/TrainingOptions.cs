@@ -10,10 +10,32 @@ namespace AIWorkbench.Core.Training
 {
     // ----------------------------------------------------
     /// <summary>
-    ///     TrainingOptions Description
+    ///     The settings for a training run.
     /// </summary>
 
     public class TrainingOptions
     {
+        // ------------------------------------------------
+        /// <summary>
+        ///     Gets or sets the size of each adjustment step. Too large
+        ///     and the network overshoots; too small and it learns slowly.
+        /// </summary>
+
+        public double LearningRate { get; set; } = 0.5;
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Gets or sets the maximum number of passes over the samples.
+        /// </summary>
+
+        public int Epochs { get; set; } = 1000;
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Gets or sets the average error at which training stops
+        ///     early. The default of zero means train for every epoch.
+        /// </summary>
+
+        public double TargetLoss { get; set; } = 0.0;
     }
 }
