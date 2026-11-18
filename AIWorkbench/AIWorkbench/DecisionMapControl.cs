@@ -6,6 +6,7 @@
 //
 #endregion
 
+using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
 using AIWorkbench.Core.Experiments;
@@ -45,6 +46,8 @@ namespace AIWorkbench
         ///     as shown in the hover text.
         /// </summary>
 
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public IReadOnlyList<string> ClassNames { get; set; } = ["A", "B", "C"];
 
         // ------------------------------------------------

@@ -27,6 +27,7 @@ namespace AIWorkbench
         private const int HiddenNeurons = 8;
         private IPointExperiment _experiment = null!;
         private readonly Random _random = new Random();
+        private readonly Dictionary<string, MarkdownViewerForm> _viewers = new Dictionary<string, MarkdownViewerForm>();
         private static readonly string[] _classNames = ["A (blue)", "B (orange)", "C (green)"];
 
         // ------------------------------------------------
@@ -118,7 +119,7 @@ namespace AIWorkbench
 
         private void OnHelp(object? sender, EventArgs e)
         {
-            ShowDocument("Help", "Help.md", this);
+            ShowDocument("Help", "Help.md");
         }
 
         // ------------------------------------------------
@@ -129,7 +130,7 @@ namespace AIWorkbench
 
         private void OnAboutData(object? sender, EventArgs e)
         {
-            ShowDocument("About the data", "AboutData.md", this);
+            ShowDocument("About the data", "AboutData.md");
         }
 
         // ------------------------------------------------
@@ -197,16 +198,29 @@ namespace AIWorkbench
 
         // ------------------------------------------------
         /// <summary>
-        ///     Opens an embedded markdown document in the viewer.
+        ///     Opens an embedded markdown document in a viewer window that does not
+        ///     block this one. A document that is already open is brought to the front.
         /// </summary>
 
-        private static void ShowDocument(string title, string resourceName, IWin32Window owner)
+        private void ShowDocument(string title, string resourceName)
         {
+            if(_viewers.TryGetValue(resourceName, out var existing))
+            {
+                existing.Activate();
+
+                return;
+            }
+
             using var stream = typeof(MainForm).Assembly.GetManifestResourceStream(resourceName) ?? throw new FileNotFoundException("Missing resource.", resourceName);
             using var reader = new StreamReader(stream);
-            using var viewer = new MarkdownViewerForm(title, reader.ReadToEnd());
 
-            viewer.ShowDialog(owner);
+            var viewer = new MarkdownViewerForm(title, reader.ReadToEnd());
+
+            viewer.FormClosed += (sender, e) => _viewers.Remove(resourceName);
+
+            _viewers[resourceName] = viewer;
+
+            viewer.Show(this);
         }
 
         // ------------------------------------------------
