@@ -37,5 +37,15 @@ namespace AIWorkbench.Core.Training
         /// </summary>
 
         public double TargetLoss { get; set; } = 0.0;
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Gets or sets a method called after every epoch with the epoch
+        ///     number (starting at 1) and the average error for that epoch.
+        ///     Return false to stop training early. This is how a screen can
+        ///     show the network while it learns.
+        /// </summary>
+
+        public Func<int, double, bool>? EpochCompleted { get; set; }
     }
 }

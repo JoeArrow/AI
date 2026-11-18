@@ -229,6 +229,106 @@ namespace AIWorkbench.Core.Tests.Training
         // ----------------------------------------------------
 
         [TestMethod]
+        public void Train_EpochCompleted_ReportsEachEpochAndItsLoss()
+        {
+            // -------
+            // Arrange
+
+            var epochs = new List<int>();
+            var losses = new List<double>();
+            var samples = CreateTwoSamples();
+            var loss = new Mock<ILossFunction>();
+            var network = new Mock<INeuralNetwork>();
+            ITrainer trainer = new Trainer(loss.Object, new Random(1));
+            var options = new TrainingOptions { Epochs = 3, EpochCompleted = (epoch, averageLoss) => { epochs.Add(epoch); losses.Add(averageLoss); return true; } };
+
+            // ----------
+            // Mock Setup
+
+            network.Setup(n => n.Predict(It.IsAny<double[]>())).Returns(new[] { 0.5 });
+            loss.Setup(l => l.Calculate(It.IsAny<double[]>(), It.IsAny<double[]>())).Returns(0.25);
+            loss.Setup(l => l.Derivative(It.IsAny<double[]>(), It.IsAny<double[]>())).Returns(new[] { 0.1 });
+
+            // ---
+            // Act
+
+            trainer.Train(network.Object, samples, options);
+
+            // ------
+            // Assert
+
+            CollectionAssert.AreEqual(new[] { 1, 2, 3 }, epochs);
+            CollectionAssert.AreEqual(new[] { 0.25, 0.25, 0.25 }, losses);
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Train_EpochCompleted_ReturningFalseStopsTraining()
+        {
+            // -------
+            // Arrange
+
+            var samples = CreateTwoSamples();
+            var loss = new Mock<ILossFunction>();
+            var network = new Mock<INeuralNetwork>();
+            ITrainer trainer = new Trainer(loss.Object, new Random(1));
+            var options = new TrainingOptions { Epochs = 10, EpochCompleted = (epoch, averageLoss) => epoch < 2 };
+
+            // ----------
+            // Mock Setup
+
+            network.Setup(n => n.Predict(It.IsAny<double[]>())).Returns(new[] { 0.5 });
+            loss.Setup(l => l.Calculate(It.IsAny<double[]>(), It.IsAny<double[]>())).Returns(0.25);
+            loss.Setup(l => l.Derivative(It.IsAny<double[]>(), It.IsAny<double[]>())).Returns(new[] { 0.1 });
+
+            // ---
+            // Act
+
+            var result = trainer.Train(network.Object, samples, options);
+
+            // ------
+            // Assert
+
+            Assert.AreEqual(2, result.EpochsRun);
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Train_EpochCompleted_IsCalledWhenTargetLossIsReached()
+        {
+            // -------
+            // Arrange
+
+            var epochs = new List<int>();
+            var samples = CreateTwoSamples();
+            var loss = new Mock<ILossFunction>();
+            var network = new Mock<INeuralNetwork>();
+            ITrainer trainer = new Trainer(loss.Object, new Random(1));
+            var options = new TrainingOptions { Epochs = 10, TargetLoss = 0.1, EpochCompleted = (epoch, averageLoss) => { epochs.Add(epoch); return true; } };
+
+            // ----------
+            // Mock Setup
+
+            network.Setup(n => n.Predict(It.IsAny<double[]>())).Returns(new[] { 0.5 });
+            loss.Setup(l => l.Calculate(It.IsAny<double[]>(), It.IsAny<double[]>())).Returns(0.0);
+            loss.Setup(l => l.Derivative(It.IsAny<double[]>(), It.IsAny<double[]>())).Returns(new[] { 0.0 });
+
+            // ---
+            // Act
+
+            trainer.Train(network.Object, samples, options);
+
+            // ------
+            // Assert
+
+            CollectionAssert.AreEqual(new[] { 1 }, epochs);
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
         public void Train_PointRule_LossFalls()
         {
             // -------

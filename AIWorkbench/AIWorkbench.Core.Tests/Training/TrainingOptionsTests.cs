@@ -34,6 +34,7 @@ namespace AIWorkbench.Core.Tests.Training
             Assert.AreEqual(1000, options.Epochs);
             Assert.AreEqual(0.0, options.TargetLoss, 0.0000001);
             Assert.AreEqual(0.5, options.LearningRate, 0.0000001);
+            Assert.IsNull(options.EpochCompleted);
         }
 
         // ----------------------------------------------------

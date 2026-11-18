@@ -11,6 +11,7 @@ namespace AIWorkbench.Core.Activation
     // ----------------------------------------------------
     /// <summary>
     ///     Implements the sigmoid activation function.
+    ///     Squashes any number into 0 to 1
     /// </summary>
 
     public class SigmoidActivation : IActivationFunction
@@ -46,7 +47,7 @@ namespace AIWorkbench.Core.Activation
 
         public double Derivative(double value)
         {
-            double activatedValue = Activate(value);
+            var activatedValue = Activate(value);
 
             return activatedValue * (1.0 - activatedValue);
         }

@@ -108,7 +108,9 @@ namespace AIWorkbench.Core.Training
 
                 history.Add(averageLoss);
 
-                if(averageLoss <= options.TargetLoss)
+                var keepGoing = options.EpochCompleted == null || options.EpochCompleted(epoch + 1, averageLoss);
+
+                if(averageLoss <= options.TargetLoss || !keepGoing)
                 {
                     break;
                 }

@@ -42,7 +42,8 @@ namespace AIWorkbench.Core.Network
             {
                 if(layers[i - 1].OutputCount != layers[i].InputCount)
                 {
-                    throw new ArgumentException($"Layer {i - 1} produces {layers[i - 1].OutputCount} values but layer {i} accepts {layers[i].InputCount}.", nameof(layers));
+                    throw new ArgumentException($"Layer {i - 1} produces {layers[i - 1].OutputCount} values but layer {i} accepts {layers[i].InputCount}.",
+                                                nameof(layers));
                 }
             }
 
@@ -193,7 +194,8 @@ namespace AIWorkbench.Core.Network
 
             if(layerSizes.Length < 2 || layerSizes.Any(size => size <= 0))
             {
-                throw new ArgumentException("At least an input size and an output size are required, and every size must be positive.", nameof(layerSizes));
+                throw new ArgumentException("At least an input size and an output size are required, and every size must be positive.", 
+                                            nameof(layerSizes));
             }
 
             var retVal = new List<ILayer>();

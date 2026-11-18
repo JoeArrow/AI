@@ -1,10 +1,246 @@
+﻿#region © 2026 Joe Arrowood (JoeWare)
+//
+// All rights reserved. Reproduction or transmission in whole or in part, in
+// any form or by any means, electronic, mechanical, or otherwise, is prohibited
+// without the prior written consent of the copyright owner.
+//
+#endregion
+
+using AIWorkbench.Core.Training;
+using AIWorkbench.Core.Experiments;
+
 namespace AIWorkbench
 {
+    // ----------------------------------------------------
+    /// <summary>
+    ///     Lets you watch a network learn. Teach it a first task, then
+    ///     correct its misses and add a new category, and see on the map
+    ///     what it keeps and what it forgets.
+    /// </summary>
+
     public partial class MainForm : Form
     {
+        private bool _busy;
+        private bool _stopRequested;
+        private const int ReportEvery = 10;
+        private IPointExperiment _experiment = null!;
+        private readonly Random _random = new Random();
+        private static readonly string[] _classNames = ["A (blue)", "B (orange)", "C (green)"];
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Creates the form with a new, untrained network.
+        /// </summary>
+
         public MainForm()
         {
             InitializeComponent();
+            StartNewExperiment();
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Step 1: teaches the first task.
+        /// </summary>
+
+        private void OnTeach(object? sender, EventArgs e)
+        {
+            RunLesson("Taught two categories", options => _experiment.LearnOriginalTask(options), 0.005, 2000);
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Step 2: turns a click on the map into a correction.
+        /// </summary>
+
+        private void OnPointClicked(object? sender, PointClickedEventArgs e)
+        {
+            if(_busy || _classBox.SelectedIndex < 0)
+            {
+                return;
+            }
+
+            var replay = (int)_replayBox.Value;
+            var correct = _classBox.SelectedIndex;
+            var said = _experiment.Network.Classify(new[] { e.X, e.Y });
+
+            if(said == correct)
+            {
+                Report($"The model already says {_classNames[said]} there. Click where it is wrong.");
+
+                return;
+            }
+
+            Report($"The model said {_classNames[said]}. You say {_classNames[correct]}. Learning from the miss...");
+
+            RunLesson("Learned the miss", options => _experiment.LearnMiss(e.X, e.Y, correct, replay, options), 0.02, 20000);
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Step 3: adds a third category.
+        /// </summary>
+
+        private void OnAddCorner(object? sender, EventArgs e)
+        {
+            var replay = (int)_replayBox.Value;
+
+            RunLesson($"Added category C, replaying {replay} earlier samples", options => _experiment.AddCornerCategory(replay, options), 0.01, 500);
+            RefreshClassChoices();
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Asks the running lesson to stop after the current epoch.
+        /// </summary>
+
+        private void OnStop(object? sender, EventArgs e)
+        {
+            _stopRequested = true;
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Throws the network away and starts again.
+        /// </summary>
+
+        private void OnReset(object? sender, EventArgs e)
+        {
+            StartNewExperiment();
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Stops a running lesson when the window closes.
+        /// </summary>
+
+        private void OnFormClosing(object? sender, FormClosingEventArgs e)
+        {
+            _stopRequested = true;
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Runs a lesson on this thread. The map is redrawn every few
+        ///     epochs, so the network can be watched while it learns.
+        /// </summary>
+
+        private void RunLesson(string title, Func<TrainingOptions, TrainingResult> lesson, double targetLoss, int maxEpochs)
+        {
+            var options = new TrainingOptions { Epochs = maxEpochs, TargetLoss = targetLoss, EpochCompleted = OnEpochCompleted };
+
+            SetBusy(true);
+
+            try
+            {
+                var result = lesson(options);
+
+                if(!IsDisposed)
+                {
+                    Report($"{title}: {result.EpochsRun} epochs, final loss {result.FinalLoss:0.0000}.");
+                }
+            }
+            finally
+            {
+                SetBusy(false);
+            }
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Called after every epoch. Every few epochs the map is redrawn
+        ///     and the window is given a chance to respond.
+        /// </summary>
+
+        private bool OnEpochCompleted(int epoch, double loss)
+        {
+            if(IsDisposed || _stopRequested)
+            {
+                return false;
+            }
+
+            if(epoch % ReportEvery == 0)
+            {
+                _statusLabel.Text = $"Epoch {epoch}, loss {loss:0.0000}";
+
+                _map.Rebuild();
+
+                Application.DoEvents();
+            }
+
+            return !_stopRequested;
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Starts a new, untrained network.
+        /// </summary>
+
+        private void StartNewExperiment()
+        {
+            _experiment = new PointExperiment(_random.Next());
+
+            _logBox.Clear();
+            _map.ShowExperiment(_experiment);
+
+            RefreshClassChoices();
+            SetBusy(false);
+            Report("A new, untrained network. Step 1: teach it two categories.");
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Enables the buttons that make sense right now.
+        /// </summary>
+
+        private void SetBusy(bool busy)
+        {
+            if(IsDisposed)
+            {
+                return;
+            }
+
+            _busy = busy;
+            _stopRequested = false;
+
+            _stopButton.Enabled = busy;
+            _classBox.Enabled = !busy;
+            _replayBox.Enabled = !busy;
+            _resetButton.Enabled = !busy;
+            _teachButton.Enabled = !busy && _experiment.Samples.Count == 0;
+            _cornerButton.Enabled = !busy && _experiment.ClassCount == 2;
+            _statusLabel.Text = busy ? "Learning..." : $"{_experiment.MemoryCount} samples remembered for replay";
+
+            _map.Rebuild();
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Lists as many categories as the network can currently choose from.
+        /// </summary>
+
+        private void RefreshClassChoices()
+        {
+            var selected = Math.Max(_classBox.SelectedIndex, 0);
+
+            _classBox.Items.Clear();
+
+            for(var i = 0; i < _experiment.ClassCount; i++)
+            {
+                _classBox.Items.Add(_classNames[i]);
+            }
+
+            _classBox.SelectedIndex = Math.Min(selected, _classBox.Items.Count - 1);
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Adds a line to the log.
+        /// </summary>
+
+        private void Report(string message)
+        {
+            _logBox.AppendText(message + Environment.NewLine);
         }
     }
 }
