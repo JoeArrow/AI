@@ -414,6 +414,10 @@ C:\_Usage\_Source\CSharp\JoeWare\AI\Practical.AI\obj\Debug\Practical.AI.csproj.C
 C:\_Usage\_Source\CSharp\JoeWare\AI\Practical.AI\obj\Debug\Practical.AI.csproj.CopyComplete
 C:\_Usage\_Source\CSharp\JoeWare\AI\Practical.AI\obj\Debug\Practical.AI.exe
 C:\_Usage\_Source\CSharp\JoeWare\AI\Practical.AI\obj\Debug\Practical.AI.pdb
+<<<<<<< HEAD
+=======
+F:\_Usage\_Source\CSharp\JoeWare\AI\Practical.AI\bin\Debug\Accord.dll.config
+>>>>>>> Interfaces
 F:\_Usage\_Source\CSharp\JoeWare\AI\Practical.AI\bin\Debug\Practical.AI.exe.config
 F:\_Usage\_Source\CSharp\JoeWare\AI\Practical.AI\bin\Debug\Practical.AI.exe
 F:\_Usage\_Source\CSharp\JoeWare\AI\Practical.AI\bin\Debug\Practical.AI.pdb
@@ -478,4 +482,7 @@ F:\_Usage\_Source\CSharp\JoeWare\AI\Practical.AI\obj\Debug\Practical.AI.csproj.C
 F:\_Usage\_Source\CSharp\JoeWare\AI\Practical.AI\obj\Debug\Practical.AI.csproj.CopyComplete
 F:\_Usage\_Source\CSharp\JoeWare\AI\Practical.AI\obj\Debug\Practical.AI.exe
 F:\_Usage\_Source\CSharp\JoeWare\AI\Practical.AI\obj\Debug\Practical.AI.pdb
+<<<<<<< HEAD
 F:\_Usage\_Source\CSharp\JoeWare\AI\Practical.AI\bin\Debug\Accord.dll.config
+=======
+>>>>>>> Interfaces

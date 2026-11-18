@@ -8,7 +8,7 @@ namespace Practical.AI.Agents
     {
         public int X { get; set; }
         public int Y { get; set; }
-        public Mars Mars { get; set; }
+        public IDomain Mars { get; set; }
         public int SenseRadius { get; set; }
         public Plan CurrentPlan { get; set; }
         public List<Belief> Beliefs { get; set; }
@@ -31,8 +31,8 @@ namespace Practical.AI.Agents
 
         // ------------------------------------------------
 
-        public MarsRover(Mars mars, double[,] terrain, int x, int y, 
-                         IEnumerable<Belief> initialBeliefs, double runningOver, int senseRadious)
+        public MarsRover(IDomain mars, double[,] terrain, int x, int y, 
+                         IEnumerable<Belief> initialBeliefs, double obstacle, int senseRadious)
         {
             X = x;
             Y = y;
@@ -40,7 +40,7 @@ namespace Practical.AI.Agents
 
             _random = new Random();
             SenseRadius = senseRadious;
-            ObstacleThreshold = runningOver;
+            ObstacleThreshold = obstacle;
 
             Desires = new Queue<Desire>();
             Intentions = new Stack<Intention>();
