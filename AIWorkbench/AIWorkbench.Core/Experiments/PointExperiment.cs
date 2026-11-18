@@ -39,14 +39,18 @@ namespace AIWorkbench.Core.Experiments
         ///     How many neurons the hidden layer has. More neurons let the
         ///     network bend its boundary in more ways.
         /// </param>
+        /// <param name="loss">
+        ///     How error is measured while training. Mean squared error
+        ///     is used when this is left out.
+        /// </param>
 
-        public PointExperiment(int seed, int hiddenCount = 4)
+        public PointExperiment(int seed, int hiddenCount = 4, ILossFunction? loss = null)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(hiddenCount, 1);
 
             _initializer = new RandomWeightInitializer(new Random(seed));
             _memory = new SampleMemory(new Random(seed + 1));
-            _learner = new IncrementalLearner(new Trainer(new MeanSquaredErrorLoss(), new Random(seed + 2)), _memory);
+            _learner = new IncrementalLearner(new Trainer(loss ?? new MeanSquaredErrorLoss(), new Random(seed + 2)), _memory);
 
             Network = new NeuralNetwork(new[] { 2, hiddenCount, 2 }, new SigmoidActivation(), _initializer);
         }

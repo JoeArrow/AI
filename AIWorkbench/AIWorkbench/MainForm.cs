@@ -8,6 +8,7 @@
 
 using AIWorkbench.Core.Training;
 using AIWorkbench.Core.Experiments;
+using AIWorkbench.Core.Loss;
 
 namespace AIWorkbench
 {
@@ -46,7 +47,7 @@ namespace AIWorkbench
 
         private void OnTeach(object? sender, EventArgs e)
         {
-            RunLesson("Taught two categories", options => _experiment.LearnOriginalTask(options), 0.005, 2000);
+            RunLesson("Taught two categories", options => _experiment.LearnOriginalTask(options), 0.02, 2000);
         }
 
         // ------------------------------------------------
@@ -74,7 +75,7 @@ namespace AIWorkbench
 
             Report($"The model said {_classNames[said]}. You say {_classNames[correct]}. Learning from the miss...");
 
-            RunLesson("Learned the miss", options => _experiment.LearnMiss(e.X, e.Y, correct, replay, options), 0.02, 20000);
+            RunLesson("Learned the miss", options => _experiment.LearnMiss(e.X, e.Y, correct, replay, options), 0.02, 5000);
         }
 
         // ------------------------------------------------
@@ -86,7 +87,7 @@ namespace AIWorkbench
         {
             var replay = (int)_replayBox.Value;
 
-            RunLesson($"Added category C, replaying {replay} earlier samples", options => _experiment.AddCornerCategory(replay, options), 0.01, 500);
+            RunLesson($"Added category C, replaying {replay} earlier samples", options => _experiment.AddCornerCategory(replay, options), 0.02, 1000);
             RefreshClassChoices();
         }
 
@@ -216,9 +217,10 @@ namespace AIWorkbench
 
         private void StartNewExperiment()
         {
-            _experiment = new PointExperiment(_random.Next(), HiddenNeurons);
+            _experiment = new PointExperiment(_random.Next(), HiddenNeurons, new BinaryCrossEntropyLoss());
 
             _logBox.Clear();
+            _map.ClassNames = _classNames;
             _map.ShowExperiment(_experiment);
 
             RefreshClassChoices();

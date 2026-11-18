@@ -23,7 +23,10 @@ namespace AIWorkbench
 
     public class DecisionMapControl : Control
     {
+        private int _hoverIndex = -1;
         private Bitmap? _background;
+        private readonly ToolTip _toolTip = new ToolTip();
+        private readonly IPointDescriber _describer = new PointDescriber();
         private const int Cells = 50;
         private const int PointRadius = 5;
         private IPointExperiment? _experiment;
@@ -35,6 +38,14 @@ namespace AIWorkbench
         /// </summary>
 
         public event EventHandler<PointClickedEventArgs>? PointClicked;
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Gets or sets the names of the categories, in output order,
+        ///     as shown in the hover text.
+        /// </summary>
+
+        public IReadOnlyList<string> ClassNames { get; set; } = ["A", "B", "C"];
 
         // ------------------------------------------------
         /// <summary>
@@ -94,6 +105,8 @@ namespace AIWorkbench
             _background?.Dispose();
             _background = background;
 
+            HideToolTip();
+
             Invalidate();
         }
 
@@ -140,17 +153,108 @@ namespace AIWorkbench
 
         // ------------------------------------------------
         /// <summary>
-        ///     Releases the cached background.
+        ///     Shows the details of the taught point under the mouse, if any.
+        /// </summary>
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+
+            var index = FindPointAt(e.X, e.Y);
+
+            if(index == _hoverIndex)
+            {
+                return;
+            }
+
+            if(index < 0)
+            {
+                HideToolTip();
+
+                return;
+            }
+
+            _hoverIndex = index;
+
+            var sample = _experiment!.Samples[index];
+
+            _toolTip.Show(_describer.Describe(sample, _experiment.Network, ClassNames), this, e.X + 16, e.Y + 16);
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Hides the hover text when the mouse leaves the map.
+        /// </summary>
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+
+            HideToolTip();
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Releases the cached background and the hover text.
         /// </summary>
 
         protected override void Dispose(bool disposing)
         {
             if(disposing)
             {
+                _toolTip.Dispose();
                 _background?.Dispose();
             }
 
             base.Dispose(disposing);
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Finds the taught point drawn under a screen position.
+        ///     The nearest dot wins when dots overlap.
+        /// </summary>
+        /// <returns>
+        ///     The index of the point, or -1 when none is there.
+        /// </returns>
+
+        private int FindPointAt(int screenX, int screenY)
+        {
+            var retVal = -1;
+            var nearest = (PointRadius + 3.0) * (PointRadius + 3.0);
+
+            if(_experiment == null)
+            {
+                return retVal;
+            }
+
+            for(var i = 0; i < _experiment.Samples.Count; i++)
+            {
+                var inputs = _experiment.Samples[i].Inputs;
+                var dx = (inputs[0] + 1.0) / 2.0 * ClientSize.Width - screenX;
+                var dy = (1.0 - inputs[1]) / 2.0 * ClientSize.Height - screenY;
+                var distance = dx * dx + dy * dy;
+
+                if(distance <= nearest)
+                {
+                    nearest = distance;
+                    retVal = i;
+                }
+            }
+
+            return retVal;
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Hides the hover text and forgets which point it was for.
+        /// </summary>
+
+        private void HideToolTip()
+        {
+            _hoverIndex = -1;
+
+            _toolTip.Hide(this);
         }
 
         // ------------------------------------------------

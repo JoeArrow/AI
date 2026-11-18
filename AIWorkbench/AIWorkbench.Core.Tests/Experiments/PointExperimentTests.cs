@@ -8,6 +8,7 @@
 
 using AIWorkbench.Core.Training;
 using AIWorkbench.Core.Experiments;
+using AIWorkbench.Core.Loss;
 
 namespace AIWorkbench.Core.Tests.Experiments
 {
@@ -67,6 +68,28 @@ namespace AIWorkbench.Core.Tests.Experiments
 
             Assert.AreEqual(2, experiment.Network.Layers[1].OutputCount);
             Assert.AreEqual(9, experiment.Network.Layers[0].OutputCount);
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Constructor_CrossEntropyLoss_StillLearnsTheFirstTask()
+        {
+            // -------
+            // Arrange
+
+            IPointExperiment experiment = new PointExperiment(42, 8, new BinaryCrossEntropyLoss());
+
+            // ---
+            // Act
+
+            experiment.LearnOriginalTask(Quick(300));
+
+            // ------
+            // Assert
+
+            Assert.AreEqual(0, experiment.Network.Classify(new[] { -0.8, -0.8 }));
+            Assert.AreEqual(1, experiment.Network.Classify(new[] { 0.8, 0.8 }));
         }
 
         // ----------------------------------------------------

@@ -51,12 +51,14 @@ namespace AIWorkbench
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
+            BackColor = Color.White;
             ClientSize = new Size(640, 560);
             Controls.Add(_viewer);
             MaximizeBox = false;
             MinimizeBox = false;
             MinimumSize = new Size(400, 300);
             Name = "MarkdownViewerForm";
+            Padding = new Padding(18, 12, 12, 12);
             ShowIcon = false;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;

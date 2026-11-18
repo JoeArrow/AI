@@ -6,7 +6,7 @@ This window lets you **watch a small neural network learn**. The network is buil
 
 - The **coloured background** is the network's answer for every point on the plane. Blue means category A, orange means B, and green means C.
 - A **paler** patch means the network is less sure. A strong colour means it is confident.
-- Each **dot** is an example the network was taught. See *About data* in this menu for what the dots mean.
+- Each **dot** is an example the network was taught. See **About data** in this menu for what the dots mean.
 - A dot with a thick **magenta ring** is one the network now gets wrong.
 
 ## Step 1: Teach the first task
@@ -31,9 +31,11 @@ Replay is how many **earlier examples are shown again** along with each new less
 - With replay at **0**, the network can overwrite what it knew. Watch for magenta rings on old dots.
 - With a **higher replay**, it keeps old knowledge better, but each lesson takes longer.
 - Replay can be as high as 100. Values above the number of remembered examples simply use all of them.
+- Rule of thumb from the tests: **0** forgets everything old, **10** keeps most of it but a few old dots may slip, and **100** (everything) keeps all of it.
 
 ## Other controls
 
+- The **loss** in the log is the average error. This window uses cross-entropy, which punishes a confident wrong answer heavily, so corrections are much quicker than with squared error.
 - **Stop** ends the current lesson after the epoch in progress.
 - **Start over** throws the network away and begins again with a new, untrained one.
 - The line under the buttons shows how many examples are remembered for replay.

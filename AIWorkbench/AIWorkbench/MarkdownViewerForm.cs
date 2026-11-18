@@ -54,9 +54,9 @@ namespace AIWorkbench
         {
             _viewer.Clear();
 
-            foreach(var block in blocks)
+            for(var i = 0; i < blocks.Count; i++)
             {
-                RenderBlock(block);
+                RenderBlock(blocks[i], i > 0 ? blocks[i - 1] : null);
             }
 
             _viewer.Select(0, 0);
@@ -64,16 +64,25 @@ namespace AIWorkbench
 
         // ------------------------------------------------
         /// <summary>
-        ///     Draws one block. Bullets end with a single line break and
-        ///     everything else with a blank line after it.
+        ///     Draws one block. Bullets and headings end with a single line
+        ///     break and paragraphs with a blank line. A blank line also
+        ///     follows the last bullet of a list.
         /// </summary>
 
-        private void RenderBlock(MarkdownBlock block)
+        private void RenderBlock(MarkdownBlock block, MarkdownBlock? previous)
         {
             var isBullet = block.Kind == MarkdownBlockKind.Bullet;
+            var isTight = isBullet || block.Kind == MarkdownBlockKind.Heading;
 
             _viewer.SelectionStart = _viewer.TextLength;
             _viewer.SelectionLength = 0;
+            _viewer.SelectionBullet = false;
+
+            if(previous?.Kind == MarkdownBlockKind.Bullet && !isBullet)
+            {
+                AppendText("\n", block, false);
+            }
+
             _viewer.SelectionBullet = isBullet;
 
             foreach(var span in block.Spans)
@@ -81,7 +90,7 @@ namespace AIWorkbench
                 AppendText(span.Text, block, span.IsBold);
             }
 
-            AppendText(isBullet ? "\n" : "\n\n", block, false);
+            AppendText(isTight ? "\n" : "\n\n", block, false);
         }
 
         // ------------------------------------------------
