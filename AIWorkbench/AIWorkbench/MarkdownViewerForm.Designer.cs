@@ -61,7 +61,7 @@ namespace AIWorkbench
             Padding = new Padding(18, 12, 12, 12);
             ShowIcon = false;
             ShowInTaskbar = false;
-            StartPosition = FormStartPosition.CenterParent;
+            StartPosition = FormStartPosition.Manual;
             Text = "MarkdownViewerForm";
             ResumeLayout(false);
         }

@@ -6,6 +6,7 @@
 //
 #endregion
 
+using AIWorkbench.Core.Layout;
 using AIWorkbench.Core.Markdown;
 
 namespace AIWorkbench
@@ -21,6 +22,9 @@ namespace AIWorkbench
         private const string FontName = "Segoe UI";
         private static readonly float[] _headingSizes = [22F, 16F, 13F, 12F, 11F, 11F];
         private readonly IMarkdownParser _parser = new MarkdownParser();
+        private readonly IWindowPlacer _placer = new WindowPlacer();
+        private readonly IWindowSizeStore? _sizes;
+        private readonly string? _sizeKey;
 
         // ------------------------------------------------
         /// <summary>
@@ -32,8 +36,16 @@ namespace AIWorkbench
         /// <param name="markdown">
         ///     The markdown text to show.
         /// </param>
+        /// <param name="sizes">
+        ///     Where the window's size is remembered. When this and the key
+        ///     are given, the window opens at the size it was last closed at,
+        ///     and its size is remembered again when it closes.
+        /// </param>
+        /// <param name="sizeKey">
+        ///     The name the window's size is remembered under.
+        /// </param>
 
-        public MarkdownViewerForm(string title, string markdown)
+        public MarkdownViewerForm(string title, string markdown, IWindowSizeStore? sizes = null, string? sizeKey = null)
         {
             ArgumentNullException.ThrowIfNull(title);
             ArgumentNullException.ThrowIfNull(markdown);
@@ -42,7 +54,75 @@ namespace AIWorkbench
 
             Text = title;
 
+            _sizes = sizes;
+            _sizeKey = sizeKey;
+
+            RestoreSize();
+
             Render(_parser.Parse(markdown));
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Remembers the window's size as it closes.
+        /// </summary>
+        /// <param name="e">
+        ///     Passed on.
+        /// </param>
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            if(_sizes is not null && _sizeKey is not null && WindowState == FormWindowState.Normal)
+            {
+                _sizes.SetSize(_sizeKey, Width, Height);
+            }
+
+            base.OnFormClosed(e);
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Gives the window the size it had when it was last closed, if
+        ///     one was remembered. The size is kept at least as big as the
+        ///     window's minimum and no bigger than the screen.
+        /// </summary>
+
+        private void RestoreSize()
+        {
+            if(_sizes is null || _sizeKey is null || !_sizes.TryGetSize(_sizeKey, out var width, out var height))
+            {
+                return;
+            }
+
+            var screen = SystemInformation.VirtualScreen;
+
+            Size = new Size(Math.Min(Math.Max(width, MinimumSize.Width), screen.Width), Math.Min(Math.Max(height, MinimumSize.Height), screen.Height));
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Puts the window directly to the right of the main window, with
+        ///     the tops level. If it will not fit on the screen there, it goes
+        ///     to the left of the main window instead.
+        /// </summary>
+        /// <param name="e">
+        ///     Not used.
+        /// </param>
+
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+
+            if(Owner is null)
+            {
+                return;
+            }
+
+            var area = Screen.FromControl(Owner).WorkingArea;
+            var owner = new Box(Owner.Left, Owner.Top, Owner.Width, Owner.Height);
+            var placed = _placer.PlaceBeside(owner, Width, Height, new Box(area.Left, area.Top, area.Width, area.Height));
+
+            Location = new Point(placed.Left, placed.Top);
         }
 
         // ------------------------------------------------

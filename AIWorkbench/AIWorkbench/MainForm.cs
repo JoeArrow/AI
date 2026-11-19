@@ -6,6 +6,9 @@
 //
 #endregion
 
+using System.Text.Json;
+
+using AIWorkbench.Core.Layout;
 using AIWorkbench.Core.Training;
 using AIWorkbench.Core.Experiments;
 using AIWorkbench.Core.Loss;
@@ -30,6 +33,8 @@ namespace AIWorkbench
         private readonly Random _random = new Random();
         private readonly Dictionary<string, MarkdownViewerForm> _viewers = new Dictionary<string, MarkdownViewerForm>();
         private ImageLabForm? _imageLab;
+        private readonly IWindowSizeStore _sizes = new WindowSizeStore();
+        private static readonly string _sizesPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AIWorkbench", "window-sizes.json");
         private static readonly string[] _classNames = ["A (blue)", "B (orange)", "C (green)"];
 
         // ------------------------------------------------
@@ -41,6 +46,7 @@ namespace AIWorkbench
         {
             InitializeComponent();
             AddImageLabMenu();
+            LoadSizes();
             StartNewExperiment();
         }
 
@@ -221,6 +227,51 @@ namespace AIWorkbench
         // ------------------------------------------------
 
         /// <summary>
+        ///     Reads the remembered help-window sizes, if there are any. A
+        ///     missing or damaged file just means the windows open at their
+        ///     usual size.
+        /// </summary>
+
+        private void LoadSizes()
+        {
+            try
+            {
+                using var stream = File.OpenRead(_sizesPath);
+
+                _sizes.Load(stream);
+            }
+            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
+            {
+                // Nothing remembered yet, or the file cannot be used. Start fresh.
+            }
+        }
+
+        // ------------------------------------------------
+
+        /// <summary>
+        ///     Writes the remembered help-window sizes. If the file cannot be
+        ///     written, the sizes are simply not kept for next time.
+        /// </summary>
+
+        private void SaveSizes()
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(_sizesPath)!);
+
+                using var stream = File.Create(_sizesPath);
+
+                _sizes.Save(stream);
+            }
+            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException)
+            {
+                // The sizes just will not be remembered next time.
+            }
+        }
+
+        // ------------------------------------------------
+
+        /// <summary>
         ///     Adds the "Image lab" menu between File and Help. It is added
         ///     here, in code, so the designer file stays as it is.
         /// </summary>
@@ -338,9 +389,14 @@ namespace AIWorkbench
             using var stream = typeof(MainForm).Assembly.GetManifestResourceStream(resourceName) ?? throw new FileNotFoundException("Missing resource.", resourceName);
             using var reader = new StreamReader(stream);
 
-            var viewer = new MarkdownViewerForm(title, reader.ReadToEnd());
+            var viewer = new MarkdownViewerForm(title, reader.ReadToEnd(), _sizes, resourceName);
 
-            viewer.FormClosed += (sender, e) => _viewers.Remove(resourceName);
+            viewer.FormClosed += (sender, e) =>
+            {
+                _viewers.Remove(resourceName);
+
+                SaveSizes();
+            };
 
             _viewers[resourceName] = viewer;
 
@@ -381,14 +437,14 @@ namespace AIWorkbench
             _busy = busy;
             _stopRequested = false;
 
-            _classBox.Enabled = !busy;
             _stopButton.Enabled = busy;
             _menuStrip.Enabled = !busy;
+            _classBox.Enabled = !busy;
             _replayBox.Enabled = !busy;
-            _resetButton.Enabled = !busy;
             _hiddenBox.Enabled = !busy && _experiment.Samples.Count == 0;
-            _cornerButton.Enabled = !busy && _experiment.ClassCount == 2;
+            _resetButton.Enabled = !busy;
             _teachButton.Enabled = !busy && _experiment.Samples.Count == 0;
+            _cornerButton.Enabled = !busy && _experiment.ClassCount == 2;
             _statusLabel.Text = busy ? "Learning..." : $"{_experiment.MemoryCount} samples remembered for replay";
 
             _map.Rebuild();
