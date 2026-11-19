@@ -26,15 +26,21 @@ namespace AIWorkbench.Core.Tests.Training
     {
         private const double Tolerance = 0.0000001;
 
+        // ----------------------------------------------------
+
         private static Trainer CreateTrainer(int seed)
         {
             return new Trainer(new MeanSquaredErrorLoss(), new Random(seed));
         }
 
+        // ----------------------------------------------------
+
         private static INeuralNetwork CreateNetwork(int seed)
         {
             return new NeuralNetwork(new[] { 2, 4, 2 }, new SigmoidActivation(), new RandomWeightInitializer(new Random(seed)));
         }
+
+        // ----------------------------------------------------
 
         private static List<TrainingSample> CreateTwoSamples()
         {

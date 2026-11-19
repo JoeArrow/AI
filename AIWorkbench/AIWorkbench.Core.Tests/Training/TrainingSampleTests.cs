@@ -40,8 +40,8 @@ namespace AIWorkbench.Core.Tests.Training
             // ------
             // Assert
 
-            CollectionAssert.AreEqual(new[] { 1.0, 2.0 }, sample.Inputs);
             CollectionAssert.AreEqual(new[] { 1.0 }, sample.Targets);
+            CollectionAssert.AreEqual(new[] { 1.0, 2.0 }, sample.Inputs);
         }
 
         // ----------------------------------------------------
