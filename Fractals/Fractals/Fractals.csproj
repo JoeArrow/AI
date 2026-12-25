@@ -4,6 +4,7 @@
     <Version>1.0.0</Version>
     <Nullable>enable</Nullable>
     <OutputType>WinExe</OutputType>
+    <ApplicationIcon>Fractals.ico</ApplicationIcon>
     <ImplicitUsings>enable</ImplicitUsings>
     <TargetFramework>net10.0-windows</TargetFramework>
   </PropertyGroup>
