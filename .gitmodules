@@ -1,0 +1,3 @@
+[submodule "Fractals"]
+	path = Fractals
+	url = https://github.com/JoeArrow/Fractals.git
