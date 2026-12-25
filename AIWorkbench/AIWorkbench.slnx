@@ -1,6 +1,10 @@
 <Solution>
   <Folder Name="/Solution Items/">
     <File Path=".gitignore" />
+    <File Path="Commit.ps1" />
+    <File Path="Merge.ps1" />
+    <File Path="CommitMessage.txt" />
+    <File Path="CodeCoverage.runsettings" />
   </Folder>
   <Project Path="AIWorkbench.Core.Tests/AIWorkbench.Core.Tests.csproj" />
   <Project Path="AIWorkbench.Core/AIWorkbench.Core.csproj" />

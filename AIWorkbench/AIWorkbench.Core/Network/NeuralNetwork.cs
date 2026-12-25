@@ -42,8 +42,7 @@ namespace AIWorkbench.Core.Network
             {
                 if(layers[i - 1].OutputCount != layers[i].InputCount)
                 {
-                    throw new ArgumentException($"Layer {i - 1} produces {layers[i - 1].OutputCount} values but layer {i} accepts {layers[i].InputCount}.",
-                                                nameof(layers));
+                    throw new ArgumentException($"Layer {i - 1} produces {layers[i - 1].OutputCount} values but layer {i} accepts {layers[i].InputCount}.", nameof(layers));
                 }
             }
 
@@ -67,7 +66,33 @@ namespace AIWorkbench.Core.Network
         /// </param>
 
         public NeuralNetwork(int[] layerSizes, IActivationFunction activation, IWeightInitializer initializer)
-            : this(BuildLayers(layerSizes, activation, initializer))
+            : this(BuildLayers(layerSizes, activation, activation, initializer))
+        {
+        }
+
+        // ------------------------------------------------
+        /// <summary>
+        ///     Creates a new network whose last layer uses a different
+        ///     activation function from the rest. A network that predicts a
+        ///     number, not a category, gives its last layer a LinearActivation
+        ///     so its answer is not squeezed between 0 and 1.
+        /// </summary>
+        /// <param name="layerSizes">
+        ///     The number of values at each stage: the inputs first,
+        ///     then the neurons in each layer.
+        /// </param>
+        /// <param name="hiddenActivation">
+        ///     The activation function used by every layer but the last.
+        /// </param>
+        /// <param name="outputActivation">
+        ///     The activation function used by the last layer.
+        /// </param>
+        /// <param name="initializer">
+        ///     Supplies the starting weights.
+        /// </param>
+
+        public NeuralNetwork(int[] layerSizes, IActivationFunction hiddenActivation, IActivationFunction outputActivation, IWeightInitializer initializer)
+            : this(BuildLayers(layerSizes, hiddenActivation, outputActivation, initializer))
         {
         }
 
@@ -185,24 +210,24 @@ namespace AIWorkbench.Core.Network
 
         // ------------------------------------------------
         /// <summary>
-        ///     Builds one layer between each pair of neighbouring sizes.
+        ///     Builds one layer between each pair of neighbouring sizes. Every
+        ///     layer but the last uses the hidden activation.
         /// </summary>
 
-        private static List<ILayer> BuildLayers(int[] layerSizes, IActivationFunction activation, IWeightInitializer initializer)
+        private static List<ILayer> BuildLayers(int[] layerSizes, IActivationFunction hiddenActivation, IActivationFunction outputActivation, IWeightInitializer initializer)
         {
             ArgumentNullException.ThrowIfNull(layerSizes);
 
             if(layerSizes.Length < 2 || layerSizes.Any(size => size <= 0))
             {
-                throw new ArgumentException("At least an input size and an output size are required, and every size must be positive.", 
-                                            nameof(layerSizes));
+                throw new ArgumentException("At least an input size and an output size are required, and every size must be positive.", nameof(layerSizes));
             }
 
             var retVal = new List<ILayer>();
 
             for(var i = 1; i < layerSizes.Length; i++)
             {
-                retVal.Add(new Layer(layerSizes[i - 1], layerSizes[i], activation, initializer));
+                retVal.Add(new Layer(layerSizes[i - 1], layerSizes[i], i == layerSizes.Length - 1 ? outputActivation : hiddenActivation, initializer));
             }
 
             return retVal;

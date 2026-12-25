@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="CodeCoverage.runsettings" />
+    <File Path="Commit.ps1" />
+    <File Path="CommitMessage.txt" />
+    <File Path="Merge.ps1" />
+  </Folder>
+  <Project Path="Fractals/Fractals.csproj" />
+  <Project Path="Fractals.UnitTests/Fractals.UnitTests.csproj" />
+</Solution>

@@ -31,10 +31,11 @@ namespace AIWorkbench
         private const string ModelFileFilter = "AIWorkbench model (*.json)|*.json";
         private IPointExperiment _experiment = null!;
         private readonly Random _random = new Random();
-        private readonly Dictionary<string, MarkdownViewerForm> _viewers = new Dictionary<string, MarkdownViewerForm>();
+        private readonly DocumentViewers _documents;
         private ImageLabForm? _imageLab;
-        private readonly IWindowSizeStore _sizes = new WindowSizeStore();
-        private static readonly string _sizesPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AIWorkbench", "window-sizes.json");
+        private WeightForecastLabForm? _weightLab;
+        private OptimizerLabForm? _optimizerLab;
+        private ForgettingLabForm? _forgettingLab;
         private static readonly string[] _classNames = ["A (blue)", "B (orange)", "C (green)"];
 
         // ------------------------------------------------
@@ -45,8 +46,8 @@ namespace AIWorkbench
         public MainForm()
         {
             InitializeComponent();
-            AddImageLabMenu();
-            LoadSizes();
+            _documents = new DocumentViewers(this);
+            AddOptionsMenu();
             StartNewExperiment();
         }
 
@@ -227,62 +228,41 @@ namespace AIWorkbench
         // ------------------------------------------------
 
         /// <summary>
-        ///     Reads the remembered help-window sizes, if there are any. A
-        ///     missing or damaged file just means the windows open at their
-        ///     usual size.
+        ///     Adds the "Options" menu between File and Help, holding the
+        ///     other labs. It is added here, in code, so the designer file
+        ///     stays as it is.
         /// </summary>
 
-        private void LoadSizes()
+        private void AddOptionsMenu()
         {
-            try
-            {
-                using var stream = File.OpenRead(_sizesPath);
+            var options = new ToolStripMenuItem("&Options");
+            var forecast = new ToolStripMenuItem("&Forecast lab");
+            var image = new ToolStripMenuItem("&Image lab");
+            var weights = new ToolStripMenuItem("&Weight forecast lab");
+            var optimizer = new ToolStripMenuItem("&Optimizer lab");
+            var forgetting = new ToolStripMenuItem("&Forgetting lab");
 
-                _sizes.Load(stream);
-            }
-            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
-            {
-                // Nothing remembered yet, or the file cannot be used. Start fresh.
-            }
+            forecast.Click += OnForecastLab;
+            image.Click += OnImageLab;
+            weights.Click += OnWeightForecastLab;
+            optimizer.Click += OnOptimizerLab;
+            forgetting.Click += OnForgettingLab;
+
+            options.DropDownItems.AddRange(new ToolStripItem[] { forecast, image, weights, optimizer, forgetting });
+
+            _menuStrip.Items.Insert(_menuStrip.Items.IndexOf(_helpMenu), options);
         }
 
         // ------------------------------------------------
 
         /// <summary>
-        ///     Writes the remembered help-window sizes. If the file cannot be
-        ///     written, the sizes are simply not kept for next time.
+        ///     Brings the forecast lab, the window this one was opened from,
+        ///     to the front.
         /// </summary>
 
-        private void SaveSizes()
+        private void OnForecastLab(object? sender, EventArgs e)
         {
-            try
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(_sizesPath)!);
-
-                using var stream = File.Create(_sizesPath);
-
-                _sizes.Save(stream);
-            }
-            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException)
-            {
-                // The sizes just will not be remembered next time.
-            }
-        }
-
-        // ------------------------------------------------
-
-        /// <summary>
-        ///     Adds the "Image lab" menu between File and Help. It is added
-        ///     here, in code, so the designer file stays as it is.
-        /// </summary>
-
-        private void AddImageLabMenu()
-        {
-            var item = new ToolStripMenuItem("&Image lab");
-
-            item.Click += OnImageLab;
-
-            _menuStrip.Items.Insert(_menuStrip.Items.IndexOf(_helpMenu), item);
+            Owner?.Activate();
         }
 
         // ------------------------------------------------
@@ -306,6 +286,75 @@ namespace AIWorkbench
             _imageLab.FormClosed += (s, args) => _imageLab = null;
 
             _imageLab.Show(this);
+        }
+
+        // ------------------------------------------------
+
+        /// <summary>
+        ///     Opens the weight forecast lab in a window that does not block this one.
+        ///     If it is already open, it is brought to the front.
+        /// </summary>
+
+        private void OnWeightForecastLab(object? sender, EventArgs e)
+        {
+            if(_weightLab is not null)
+            {
+                _weightLab.Activate();
+
+                return;
+            }
+
+            _weightLab = new WeightForecastLabForm();
+
+            _weightLab.FormClosed += (s, args) => _weightLab = null;
+
+            _weightLab.Show(this);
+        }
+
+        // ------------------------------------------------
+
+        /// <summary>
+        ///     Opens the optimizer lab in a window that does not block this one.
+        ///     If it is already open, it is brought to the front.
+        /// </summary>
+
+        private void OnOptimizerLab(object? sender, EventArgs e)
+        {
+            if(_optimizerLab is not null)
+            {
+                _optimizerLab.Activate();
+
+                return;
+            }
+
+            _optimizerLab = new OptimizerLabForm();
+
+            _optimizerLab.FormClosed += (s, args) => _optimizerLab = null;
+
+            _optimizerLab.Show(this);
+        }
+
+        // ------------------------------------------------
+
+        /// <summary>
+        ///     Opens the forgetting lab in a window that does not block this one.
+        ///     If it is already open, it is brought to the front.
+        /// </summary>
+
+        private void OnForgettingLab(object? sender, EventArgs e)
+        {
+            if(_forgettingLab is not null)
+            {
+                _forgettingLab.Activate();
+
+                return;
+            }
+
+            _forgettingLab = new ForgettingLabForm();
+
+            _forgettingLab.FormClosed += (s, args) => _forgettingLab = null;
+
+            _forgettingLab.Show(this);
         }
 
         // ------------------------------------------------
@@ -379,28 +428,7 @@ namespace AIWorkbench
 
         private void ShowDocument(string title, string resourceName)
         {
-            if(_viewers.TryGetValue(resourceName, out var existing))
-            {
-                existing.Activate();
-
-                return;
-            }
-
-            using var stream = typeof(MainForm).Assembly.GetManifestResourceStream(resourceName) ?? throw new FileNotFoundException("Missing resource.", resourceName);
-            using var reader = new StreamReader(stream);
-
-            var viewer = new MarkdownViewerForm(title, reader.ReadToEnd(), _sizes, resourceName);
-
-            viewer.FormClosed += (sender, e) =>
-            {
-                _viewers.Remove(resourceName);
-
-                SaveSizes();
-            };
-
-            _viewers[resourceName] = viewer;
-
-            viewer.Show(this);
+            _documents.Show(title, resourceName);
         }
 
         // ------------------------------------------------

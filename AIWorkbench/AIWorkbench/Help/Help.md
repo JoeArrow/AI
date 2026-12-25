@@ -50,3 +50,17 @@ Saving only the network would keep what it learned, but replay would have nothin
 - **Stop** ends the current lesson after the epoch in progress.
 - **Start over** throws the network away and begins again with a new, untrained one.
 - The line under the buttons shows how many examples are remembered for replay.
+
+## The Forecast lab
+
+The **Forecast lab** is the window the program opens with. It works on real prices instead of dots: it learns from a CSV of daily TSLA prices and predicts a later close. The **Options** menu opens the other labs, the original "Watch a network learn" window and the Image lab.
+
+1. **Open prices** and choose the CSV. It needs Date and Close columns; Open, High, Low and Volume are used when present.
+2. **Train** a model. Choose how far ahead to predict (next day, a week, or a month). **Start year** leaves out the oldest years; TSLA's earliest years were unusually wild, so try a later start and compare the scores. The older days (80% by default) are used for learning; the newest days are held back and never shown to the model.
+3. **Read the score.** The chart draws the predicted close next to the actual close on the held-back days. The score compares the model with the lazy guess "no change". If the model does not beat it, it has learned nothing useful, and that is the usual result for stock prices, especially several weeks ahead.
+4. **Teach a miss.** Pick one or more of the biggest misses, or press **Teach all listed**, and the model learns what really happened. Those days then stop being held back, because the model has seen them and can no longer be tested fairly on them. Replay shows some older days again alongside, so the model does not forget what it knew.
+5. **Add a day** at the end of a trading day: enter that day's numbers. The day completes a lesson whose answer is now known (the lesson from one horizon earlier). First the model's honest miss on it is shown, then the model learns it. **Save prices** writes the file back out with the new day, so the next run starts from it.
+6. **Save model** keeps the model; **Open model** loads it and tests it on the newest days of the current price file.
+
+This is a teaching model, not investment advice.
+

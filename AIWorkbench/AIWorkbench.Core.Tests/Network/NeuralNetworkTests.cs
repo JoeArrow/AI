@@ -388,5 +388,120 @@ namespace AIWorkbench.Core.Tests.Network
             second.Verify(l => l.AddOutput(initializer.Object), Times.Once());
             first.Verify(l => l.AddOutput(It.IsAny<IWeightInitializer>()), Times.Never());
         }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Constructor_OutputActivation_AppliesOnlyToTheLastLayer()
+        {
+            // -------
+            // Arrange
+
+            var initializer = new Mock<IWeightInitializer>();
+
+            // ----------
+            // Mock Setup
+
+            initializer.Setup(i => i.NextWeight(It.IsAny<int>())).Returns(1.0);
+
+            // ---
+            // Act
+
+            var network = new NeuralNetwork([1, 2, 1], new SigmoidActivation(), new LinearActivation(), initializer.Object);
+            var hidden = network.Layers[0].Forward([0.0]);
+            var output = network.Predict([0.0]);
+
+            // ------
+            // Assert
+
+            CollectionAssert.AreEqual(new[] { 0.5, 0.5 }, hidden);
+            Assert.AreEqual(1.0, output[0], 1e-12);
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Constructor_OutputActivation_LetsTheAnswerGoBelowZero()
+        {
+            // -------
+            // Arrange
+
+            var initializer = new Mock<IWeightInitializer>();
+
+            // ----------
+            // Mock Setup
+
+            initializer.Setup(i => i.NextWeight(It.IsAny<int>())).Returns(-1.0);
+
+            // ---
+            // Act
+
+            var network = new NeuralNetwork([1, 2, 1], new SigmoidActivation(), new LinearActivation(), initializer.Object);
+            var output = network.Predict([0.0]);
+
+            // ------
+            // Assert
+
+            Assert.AreEqual(-1.0, output[0], 1e-12);
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Constructor_SingleActivation_AppliesToEveryLayer()
+        {
+            // -------
+            // Arrange
+
+            var initializer = new Mock<IWeightInitializer>();
+
+            // ----------
+            // Mock Setup
+
+            initializer.Setup(i => i.NextWeight(It.IsAny<int>())).Returns(1.0);
+
+            // ---
+            // Act
+
+            var network = new NeuralNetwork([1, 2, 1], new SigmoidActivation(), initializer.Object);
+            var output = network.Predict([0.0]);
+
+            // ------
+            // Assert
+
+            Assert.AreEqual(1.0 / (1.0 + Math.Exp(-1.0)), output[0], 1e-12);
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Constructor_NullOutputActivation_Throws()
+        {
+            // -------
+            // Arrange
+
+            var initializer = new Mock<IWeightInitializer>();
+
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<ArgumentNullException>(() => new NeuralNetwork([1, 1], new SigmoidActivation(), null!, initializer.Object));
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void Constructor_OutputActivation_NullLayerSizes_Throws()
+        {
+            // -------
+            // Arrange
+
+            var initializer = new Mock<IWeightInitializer>();
+
+            // ------------
+            // Act & Assert
+
+            Assert.ThrowsExactly<ArgumentNullException>(() => new NeuralNetwork(null!, new SigmoidActivation(), new LinearActivation(), initializer.Object));
+        }
     }
 }

@@ -245,5 +245,43 @@ namespace AIWorkbench.Core.Tests.Persistence
 
             Assert.ThrowsExactly<ArgumentException>(() => serializer.Load(stream));
         }
+
+        // ----------------------------------------------------
+
+        private static INeuralNetwork LoadWithSingleActivation(MemoryStream stream)
+        {
+            stream.Position = 0;
+
+            return new ModelSerializer(new SigmoidActivation()).Load(stream);
+        }
+
+        // ----------------------------------------------------
+
+        [TestMethod]
+        public void RoundTrip_LastLayerKeepsItsOwnActivation()
+        {
+            // -------
+            // Arrange
+
+            var original = new NeuralNetwork([2, 3, 1], new SigmoidActivation(), new LinearActivation(), new RandomWeightInitializer(new Random(3)));
+            using var stream = new MemoryStream();
+            double[] inputs = [3.0, -2.0];
+
+            // ---
+            // Act
+
+            new ModelSerializer(new SigmoidActivation(), new LinearActivation()).Save(original, stream);
+
+            stream.Position = 0;
+
+            var restored = new ModelSerializer(new SigmoidActivation(), new LinearActivation()).Load(stream);
+            var wrong = LoadWithSingleActivation(stream);
+
+            // ------
+            // Assert
+
+            Assert.AreEqual(original.Predict(inputs)[0], restored.Predict(inputs)[0], 1e-12);
+            Assert.AreNotEqual(original.Predict(inputs)[0], wrong.Predict(inputs)[0]);
+        }
     }
 }
